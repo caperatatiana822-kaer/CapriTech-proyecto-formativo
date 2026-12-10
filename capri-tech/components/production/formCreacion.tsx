@@ -1,7 +1,6 @@
 "use client"
 
-import { useState } from "react"
-import { CirclePlus } from "lucide-react"
+import { useState, useEffect } from "react"
 import { Toaster, toast } from "@/components/ui/toast";
 
 import {
@@ -10,10 +9,39 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 
-function FormCreacionProduction() {
+export interface Production {
+  id: number;
+  productionType: string;
+  fecha: string;
+  descripcionElemento: string;
+  unidadMedida: string;
+  cantidad: string;
+  valorUnitario: string;
+  valorTotal: string;
+  fechaVencimiento: string;
+  centroCosto: string;
+  nombreTraslada: string;
+  nombreRecibe: string;
+  instructorTecnico: string;
+  observaciones: string;
+  active: boolean;
+}
+
+interface FormCreacionProductionProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+  onSuccess?: () => void;
+  usuarioEditor?: Production | null;
+}
+
+function FormCreacionProduction({
+  isOpen,
+  onClose,
+  onSuccess,
+  usuarioEditor = null,
+}: FormCreacionProductionProps) {
   const [productionType, setProductionType] = useState("carne")
   const [fecha, setFecha] = useState("")
   const [descripcionElemento, setDescripcionElemento] = useState("")
@@ -31,6 +59,8 @@ function FormCreacionProduction() {
 
   const [open, setOpen] = useState(false)
 
+  const esModoEdicion = Boolean(usuarioEditor);
+
   function limpiarFormulario() {
     setProductionType("carne")
     setFecha("")
@@ -46,6 +76,26 @@ function FormCreacionProduction() {
     setInstructorTecnico("")
     setObservaciones("")
   }
+
+  useEffect(() => {
+    if (usuarioEditor) {
+      setProductionType(usuarioEditor.productionType || "carne")
+      setFecha(usuarioEditor.fecha ? usuarioEditor.fecha.split('T')[0] : "")
+      setDescripcionElemento(usuarioEditor.descripcionElemento || "")
+      setUnidadMedida(usuarioEditor.unidadMedida || "")
+      setCantidad(usuarioEditor.cantidad || "")
+      setValorUnitario(usuarioEditor.valorUnitario || "")
+      setValorTotal(usuarioEditor.valorTotal || "")
+      setFechaVencimiento(usuarioEditor.fechaVencimiento ? usuarioEditor.fechaVencimiento.split('T')[0] : "")
+      setCentroCosto(usuarioEditor.centroCosto || "")
+      setNombreTraslada(usuarioEditor.nombreTraslada || "")
+      setNombreRecibe(usuarioEditor.nombreRecibe || "")
+      setInstructorTecnico(usuarioEditor.instructorTecnico || "")
+      setObservaciones(usuarioEditor.observaciones || "")
+    } else {
+      limpiarFormulario()
+    }
+  }, [usuarioEditor, isOpen])
 
   async function handleSubmit(evento: React.FormEvent) {
     evento.preventDefault()
@@ -68,9 +118,14 @@ function FormCreacionProduction() {
       active: true 
     }
 
+    const url = esModoEdicion
+      ? `http://localhost:3001/api/production/production/${usuarioEditor?.id}`
+      : "http://localhost:3001/api/production/production"
+    const method = esModoEdicion ? "PUT" : "POST"
+
     try {
-      const respuesta = await fetch("http://localhost:3001/api/production/production", {
-        method: "POST",
+      const respuesta = await fetch(url, {
+        method: method,
         headers: {
           "Content-Type": "application/json",
         },
@@ -83,17 +138,18 @@ function FormCreacionProduction() {
 
       limpiarFormulario()
       setOpen(false)
+      if (onSuccess) onSuccess()
       window.dispatchEvent(new Event("production:created"))
       toast.add({
         title: "Éxito",
-        description: "La producción se registró correctamente",
+        description: esModoEdicion ? "La producción se actualizó correctamente" : "La producción se registró correctamente",
         type: "success",
       });
     } catch (error) {
-      console.error("Error al registrar la producción:", error)
+      console.error("Error al guardar la producción:", error)
       toast.add({
         title: "Corregir",
-        description: "No se pudo registrar la producción. Intenta de nuevo.",
+        description: "No se pudo guardar la producción. Intenta de nuevo.",
         type: "error",
       });
       return;
@@ -102,18 +158,17 @@ function FormCreacionProduction() {
     }
   }
 
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition flex items-center gap-2">
-          <CirclePlus className="w-5 h-5" />
-          Agregar Produccion
-        </button>
-      </DialogTrigger>
+  const dialogOpen = isOpen !== undefined ? isOpen : open
+  const setDialogOpen = (valor: boolean) => {
+    if (onClose && !valor) onClose()
+    setOpen(valor)
+  }
 
+  return (
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-2xl font-bold text-[#000000]">
-          Crear Producción
+          {esModoEdicion ? "Editar Producción" : "Crear Producción"}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
@@ -215,7 +270,7 @@ function FormCreacionProduction() {
           <DialogFooter className="md:col-span-2 flex justify-end mt-2 !border-t-0 !bg-transparent">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => setDialogOpen(false)}
               className="bg-gray-100 border border-gray-300 text-gray-700 font-semibold px-6 py-3 rounded-lg shadow-sm hover:bg-gray-200 hover:border-gray-400 transition"
             >
               Cancelar
@@ -225,7 +280,7 @@ function FormCreacionProduction() {
               disabled={enviando}
               className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition disabled:opacity-50"
             >
-              {enviando ? "Registrando..." : "Guardar"}
+              {enviando ? "Registrando..." : esModoEdicion ? "Actualizar Producción" : "Guardar"}
             </button>
           </DialogFooter>
         </form>

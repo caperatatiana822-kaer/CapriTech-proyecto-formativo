@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X } from "lucide-react";
+import { X, Check } from "lucide-react";
 import { API_USER_URL } from "@/app/config";
 
 function obtenerMensajeError(error: unknown): string {
@@ -24,7 +24,7 @@ export interface User {
   name: string;
   email: string;
   documento: string;
-  postJob: string;
+  id_roll: string[] | string;
   verifyEmail: boolean;
   active: boolean;
 }
@@ -44,19 +44,69 @@ export default function FormCreacionUsuario({ isOpen, onClose, onSuccess, usuari
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [documento, setDocumento] = useState<string>('');
-  const [postJob, setPostJob] = useState<string>('');
+  const [id_roll, setIdRoll] = useState<string[]>([]);
   const [verifyEmail] = useState<boolean>(false);
   const [active] = useState<boolean>(true);
   const [guardando, setGuardando] = useState<boolean>(false);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
   const [error, setError] = useState<string>("");
 
- const resetForm = () => {
+  // Estados para los roles
+  const [rolesDisponibles, setRolesDisponibles] = useState<any[]>([]);
+  const [cargandoRoles, setCargandoRoles] = useState<boolean>(false);
+  const [errorRoles, setErrorRoles] = useState<string>(""); // Para ver el error en pantalla
+
+  // Obtener roles de la API
+  useEffect(() => {
+    if (isOpen) {
+      const cargarRoles = async () => {
+        setCargandoRoles(true);
+        setErrorRoles(""); // Limpiamos error al abrir
+        try {
+          // ⚠️ REVISA QUE ESTA URL SEA EXACTAMENTE LA DE TU BACKEND
+          const res = await fetch("http://localhost:3001/api/roles"); 
+          
+          if (!res.ok) {
+            throw new Error(`Error HTTP: ${res.status} - ${res.statusText}`);
+          }
+
+          const data = await res.json();
+          console.log("Datos crudos que llegan del backend:", data); // Revisa esto en F12
+          
+          let listaRoles = [];
+          if (Array.isArray(data)) {
+            listaRoles = data;
+          } else if (data && Array.isArray(data.data)) {
+            listaRoles = data.data;
+          } else if (data && Array.isArray(data.roles)) {
+            listaRoles = data.roles;
+          } else {
+            throw new Error("El formato de datos no es válido o no es un array");
+          }
+
+          const rolesFormateados = listaRoles.map((r: any) => ({
+            id: String(r.id || r._id), 
+            nombre: r.nombre || r.name || r.roleName || "Sin nombre" 
+          }));
+
+          setRolesDisponibles(rolesFormateados);
+        } catch (err: any) {
+          console.error("Error al cargar roles:", err);
+          setErrorRoles(err.message || "Error de red al conectar con la API");
+        } finally {
+          setCargandoRoles(false);
+        }
+      };
+      cargarRoles();
+    }
+  }, [isOpen]);
+
+  const resetForm = () => {
     setName('');
     setEmail('');
     setPassword('');
     setDocumento('');
-    setPostJob('');
+    setIdRoll([]);
     setError('');
     setMensajeExito(null);
   };
@@ -66,7 +116,15 @@ export default function FormCreacionUsuario({ isOpen, onClose, onSuccess, usuari
       setName(usuarioEditor.name || '');
       setEmail(usuarioEditor.email || '');
       setDocumento(usuarioEditor.documento || '');
-      setPostJob(usuarioEditor.postJob || '');
+      
+      if (Array.isArray(usuarioEditor.id_roll)) {
+        setIdRoll(usuarioEditor.id_roll.map(String));
+      } else if (typeof usuarioEditor.id_roll === 'string' && usuarioEditor.id_roll !== '') {
+        setIdRoll([usuarioEditor.id_roll]);
+      } else {
+        setIdRoll([]);
+      }
+      
       setPassword(''); 
     } else {
       resetForm();
@@ -78,6 +136,12 @@ export default function FormCreacionUsuario({ isOpen, onClose, onSuccess, usuari
   const handleCancel = () => {
     resetForm();
     onClose();
+  };
+
+  const toggleRol = (id: string) => {
+    setIdRoll((prev) => 
+      prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]
+    );
   };
 
   const gestionarForm = async (e: React.FormEvent) => {
@@ -108,8 +172,9 @@ export default function FormCreacionUsuario({ isOpen, onClose, onSuccess, usuari
       setGuardando(false);
       return;
     }
-    if (!postJob.trim() || postJob.length < 3) {
-      setError("El campo cargo debe tener al menos 3 caracteres.");
+    
+    if (id_roll.length === 0) {
+      setError("Debes seleccionar al menos un cargo.");
       setGuardando(false);
       return;
     }
@@ -118,7 +183,7 @@ export default function FormCreacionUsuario({ isOpen, onClose, onSuccess, usuari
       name,
       email,
       documento,
-      postJob,
+      id_roll,
       verifyEmail,
       active
     };
@@ -218,18 +283,49 @@ export default function FormCreacionUsuario({ isOpen, onClose, onSuccess, usuari
             <input type="password" required={!esModoEdicion} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200" placeholder={esModoEdicion ? "Dejar en blanco para no cambiar" : "Mínimo 6 caracteres"} />
           </div>
 
+          {/* CAMPO DE CARGOS CON CHECKBOX Y MENSAJES DE ERROR */}
           <div className="md:col-span-2">
-            <label className="block text-sm font-semibold text-[#000000] mb-2">Cargo *</label>
-            <select required value={postJob} onChange={(e) => setPostJob(e.target.value)} className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200">
-              <option value="">Selecciona un cargo</option>
-              <option value="Administrador">Administrador</option>
-              <option value="Instructor">Instructor</option>
-              <option value="Gestor">Gestor</option>
-              <option value="Pasante">Pasante</option>
-            </select>
+            <label className="block text-sm font-semibold text-[#000000] mb-3">Cargos / Roles *</label>
+            
+            {cargandoRoles ? (
+              <p className="text-sm text-gray-500">Cargando cargos...</p>
+            ) : errorRoles ? (
+              <div className="bg-red-50 border border-red-200 p-3 rounded-lg">
+                <p className="text-sm text-red-600 font-semibold">Error al cargar roles:</p>
+                <p className="text-sm text-red-500">{errorRoles}</p>
+                <p className="text-xs text-red-400 mt-1">Revisa la consola (F12) para más detalles.</p>
+              </div>
+            ) : rolesDisponibles.length === 0 ? (
+              <p className="text-sm text-orange-500">La API respondió, pero la lista de roles está vacía. Revisa tu base de datos.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {rolesDisponibles.map((rol) => (
+                  <label 
+                    key={rol.id} 
+                    className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${
+                      id_roll.includes(rol.id) 
+                        ? "border-[#aff5af] bg-[#f2fcf2]" 
+                        : "border-[#d7ccc8] hover:bg-gray-50"
+                    }`}
+                  >
+                    <div className={`flex items-center justify-center w-5 h-5 border rounded ${id_roll.includes(rol.id) ? "bg-[#aff5af] border-[#aff5af] text-black" : "border-gray-300"}`}>
+                      {id_roll.includes(rol.id) && <Check className="w-4 h-4" />}
+                    </div>
+                    <input 
+                      type="checkbox" 
+                      className="hidden"
+                      value={rol.id}
+                      checked={id_roll.includes(rol.id)}
+                      onChange={() => toggleRol(rol.id)}
+                    />
+                    <span className="text-sm font-medium text-gray-800">{rol.nombre}</span>
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
           
-          <p className="text-gray-500 mt-1 text-sm">
+          <p className="text-gray-500 mt-1 text-sm col-span-2">
             Ingresa la información del usuario.
           </p>
 

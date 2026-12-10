@@ -1,6 +1,5 @@
 "use client"
 import { useState, useEffect } from "react"
-import { CirclePlus } from "lucide-react"
 import { Toaster, toast } from "@/components/ui/toast";
 
 import {
@@ -9,10 +8,34 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 
-function FormCreacionNacimiento() {
+export interface Birth {
+  id: number;
+  idMonta: number;
+  fechaParto: string;
+  razas: string;
+  nacidosVivos: number;
+  nacidosMuertos: number;
+  machos: number;
+  hembras: number;
+  responsable: string;
+  active: boolean;
+}
+
+interface FormCreacionNacimientoProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+  onSuccess?: () => void;
+  usuarioEditor?: Birth | null;
+}
+
+function FormCreacionNacimiento({
+  isOpen,
+  onClose,
+  onSuccess,
+  usuarioEditor = null,
+}: FormCreacionNacimientoProps) {
   const [montas, setMontas] = useState<any[]>([])
   const [responsables, setResponsables] = useState<any[]>([])
   
@@ -30,6 +53,8 @@ function FormCreacionNacimiento() {
   const [erroresDetallados, setErroresDetallados] = useState<string[]>([])
   const [open, setOpen] = useState(false)
 
+  const esModoEdicion = Boolean(usuarioEditor);
+
   useEffect(() => {
     async function cargarDatos() {
       try {
@@ -46,8 +71,23 @@ function FormCreacionNacimiento() {
         console.error("Error cargando datos:", e)
       }
     }
-    if (open) cargarDatos()
-  }, [open])
+    if (open || isOpen) cargarDatos()
+  }, [open, isOpen])
+
+  useEffect(() => {
+    if (usuarioEditor) {
+      setIdMonta(String(usuarioEditor.idMonta || ""))
+      setFechaParto(usuarioEditor.fechaParto ? usuarioEditor.fechaParto.split('T')[0] : "")
+      setRazas(usuarioEditor.razas || "")
+      setNacidosVivos(String(usuarioEditor.nacidosVivos || ""))
+      setNacidosMuertos(String(usuarioEditor.nacidosMuertos || ""))
+      setMachos(String(usuarioEditor.machos || ""))
+      setHembras(String(usuarioEditor.hembras || ""))
+      setResponsable(usuarioEditor.responsable || "")
+    } else {
+      limpiarFormulario()
+    }
+  }, [usuarioEditor, isOpen])
 
   function limpiarFormulario() {
     setIdMonta("")
@@ -80,9 +120,14 @@ function FormCreacionNacimiento() {
       active: true 
     }
 
+    const url = esModoEdicion
+      ? `http://localhost:3001/api/births/births/${usuarioEditor?.id}`
+      : "http://localhost:3001/api/births/births"
+    const method = esModoEdicion ? "PUT" : "POST"
+
     try {
-      const respuesta = await fetch("http://localhost:3001/api/births/births", {
-        method: "POST",
+      const respuesta = await fetch(url, {
+        method: method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(nuevoParto),
       })
@@ -101,38 +146,40 @@ function FormCreacionNacimiento() {
 
       limpiarFormulario()
       setOpen(false)
+      if (onSuccess) onSuccess()
       window.dispatchEvent(new Event("Births:created"))
       toast.add({
-              title: "Éxito",
-              description: "El parto se registró correctamente",
-              type: "success",
-            });
+        title: "Éxito",
+        description: esModoEdicion ? "El parto se actualizó correctamente" : "El parto se registró correctamente",
+        type: "success",
+      });
     } catch (error: any) {
-      setError(error.message || "No se pudo registrar el parto")
+      setError(error.message || "No se pudo guardar el parto")
       setErroresDetallados((prev) => prev.length > 0 ? prev : [error.message])
       toast.add({
         title: "Corregir",
-        description: "No se pudo registrar el parto. Intenta de nuevo.",
+        description: "No se pudo guardar el parto. Intenta de nuevo.",
         type: "error",
       });
-       return;
+      return;
     } finally {
       setEnviando(false)
     }
   }
 
+  const dialogOpen = isOpen !== undefined ? isOpen : open
+  const setDialogOpen = (valor: boolean) => {
+    if (onClose && !valor) onClose()
+    setOpen(valor)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] transition flex items-center gap-2">
-          <CirclePlus className="w-5 h-5" />
-          Agregar Parto
-        </button>
-      </DialogTrigger>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
 
       <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-2xl font-bold text-[#000000]">
-          Crear Parto
+          {/* 6. Título dinámico */}
+          {esModoEdicion ? "Editar Parto" : "Crear Parto"}
         </DialogHeader>
       
         {error && (
@@ -203,14 +250,14 @@ function FormCreacionNacimiento() {
             <input type="number" min="0" required value={hembras} onChange={e => setHembras(e.target.value)} className="w-full border border-[#d7ccc8] rounded-lg p-3" />
           </div>
           
-          <DialogDescription className="text-gray-500">
+          <DialogDescription className="text-gray-500 md:col-span-2">
             Ingresa los resultados del parto.
           </DialogDescription>
 
           <DialogFooter className="md:col-span-2 flex justify-end mt-2 !border-t-0 !bg-transparent">
-            <button type="button" onClick={() => setOpen(false)} className="bg-gray-100 border border-gray-300 text-gray-700 font-semibold px-6 py-3 rounded-lg hover:bg-gray-200">Cancelar</button>
+            <button type="button" onClick={() => setDialogOpen(false)} className="bg-gray-100 border border-gray-300 text-gray-700 font-semibold px-6 py-3 rounded-lg hover:bg-gray-200">Cancelar</button>
             <button type="submit" disabled={enviando} className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg hover:bg-[#ccf0bc] disabled:opacity-50">
-              {enviando ? "Registrando..." : "Guardar"}
+              {enviando ? "Registrando..." : esModoEdicion ? "Actualizar Parto" : "Guardar"}
             </button>
           </DialogFooter>
         </form>

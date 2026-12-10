@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CirclePlus } from "lucide-react"
 import { Toaster, toast } from "@/components/ui/toast";
 
 import {
@@ -10,10 +9,32 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 
-export default function FormCreacionMount() {
+export interface Mount {
+  id: number;
+  fechaMonta: string;
+  chapetaMacho: string;
+  chapetaHembra: string;
+  numeroMonta: string;
+  posibleFechaParto: string;
+  responsable: string;
+  active: boolean;
+}
+
+interface FormCreacionMountProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+  onSuccess?: () => void;
+  usuarioEditor?: Mount | null;
+}
+
+export default function FormCreacionMount({
+  isOpen,
+  onClose,
+  onSuccess,
+  usuarioEditor = null,
+}: FormCreacionMountProps) {
   const [animales, setAnimales] = useState<any[]>([])
   const [responsables, setResponsables] = useState<any[]>([])
   const [fechaMonta, setFechaMonta] = useState("")
@@ -25,6 +46,8 @@ export default function FormCreacionMount() {
   const [enviando, setEnviando] = useState(false)
 
   const [open, setOpen] = useState(false)
+
+  const esModoEdicion = Boolean(usuarioEditor);
 
   useEffect(() => {
     async function cargar() {
@@ -54,6 +77,24 @@ export default function FormCreacionMount() {
     cargarResponsables()
   }, [])
 
+  useEffect(() => {
+    if (usuarioEditor) {
+      setFechaMonta(usuarioEditor.fechaMonta ? usuarioEditor.fechaMonta.split('T')[0] : "")
+      setChapetaMacho(usuarioEditor.chapetaMacho || "")
+      setChapetaHembra(usuarioEditor.chapetaHembra || "")
+      setNumeroMonta(usuarioEditor.numeroMonta || "")
+      setPosibleFechaParto(usuarioEditor.posibleFechaParto ? usuarioEditor.posibleFechaParto.split('T')[0] : "")
+      setResponsable(usuarioEditor.responsable || "")
+    } else {
+      setFechaMonta("")
+      setChapetaMacho("")
+      setChapetaHembra("")
+      setNumeroMonta("")
+      setPosibleFechaParto("")
+      setResponsable("")
+    }
+  }, [usuarioEditor, isOpen])
+
   const listaAnimales = Array.isArray(animales) ? animales : []
   const machos = listaAnimales.filter(a => (a.sexo || "").toLowerCase() === "macho")
   const hembras = listaAnimales.filter(a => (a.sexo || "").toLowerCase() === "hembra")
@@ -81,9 +122,14 @@ export default function FormCreacionMount() {
       active: true 
     }
 
+    const url = esModoEdicion
+      ? `http://localhost:3001/api/mounts/mounts/${usuarioEditor?.id}`
+      : "http://localhost:3001/api/mounts/mounts"
+    const method = esModoEdicion ? "PUT" : "POST"
+
     try {
-      const res = await fetch("http://localhost:3001/api/mounts/mounts", {
-        method: "POST",
+      const res = await fetch(url, {
+        method: method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(nuevaMonta)
       })
@@ -97,16 +143,17 @@ export default function FormCreacionMount() {
       setPosibleFechaParto("")
       setResponsable("")
       setOpen(false)
+      if (onSuccess) onSuccess()
       window.dispatchEvent(new Event("Mounts:created"))
       toast.add({
-              title: "Éxito",
-              description: "La monta se registró correctamente",
-              type: "success",
-            });
+        title: "Éxito",
+        description: esModoEdicion ? "La monta se actualizó correctamente" : "La monta se registró correctamente",
+        type: "success",
+      });
     } catch {
       toast.add({
         title: "Corregir",
-        description: "No se pudo registrar la monta. Intenta de nuevo.",
+        description: "No se pudo guardar la monta. Intenta de nuevo.",
         type: "error",
       });
       return;
@@ -115,18 +162,19 @@ export default function FormCreacionMount() {
     }
   }
 
+  const dialogOpen = isOpen !== undefined ? isOpen : open
+  const setDialogOpen = (valor: boolean) => {
+    if (onClose && !valor) onClose()
+    setOpen(valor)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-         <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition flex items-center gap-2">
-          <CirclePlus className="w-5 h-5" />
-          Agregar Monta
-        </button>
-      </DialogTrigger>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
 
       <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-2xl font-bold text-[#000000]">
-          Crear Monta
+          {/* 6. Título dinámico */}
+          {esModoEdicion ? "Editar Monta" : "Crear Monta"}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
@@ -194,7 +242,7 @@ export default function FormCreacionMount() {
           <DialogFooter className="md:col-span-2 flex justify-end mt-2 !border-t-0 !bg-transparent">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => setDialogOpen(false)}
               className="bg-gray-100 border border-gray-300 text-gray-700 font-semibold px-6 py-3 rounded-lg shadow-sm hover:bg-gray-200 hover:border-gray-400 transition"
             >
               Cancelar
@@ -204,7 +252,7 @@ export default function FormCreacionMount() {
               disabled={enviando}
               className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition disabled:opacity-50"
             >
-              {enviando ? "Registrando..." : "Guardar"}
+              {enviando ? "Registrando..." : esModoEdicion ? "Actualizar Monta" : "Guardar"}
             </button>
           </DialogFooter>
         </form>

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { validateToken } = require('../middlewares/handlerToken');
+const { verifyToken, authorizeRoles, authorizeSelfOrRoles } = require('../middlewares/authMiddleware');
+const ValidateToken = verifyToken;
 
 const {
   getAllUsers,
@@ -31,7 +32,7 @@ const {
  *       200:
  *         description: Lista de usuarios obtenida correctamente
  */
-router.get('/', validateToken, getAllUsers);
+router.get('/', ValidateToken, authorizeRoles("admin"), getAllUsers);
 
 
 /**
@@ -54,7 +55,7 @@ router.get('/', validateToken, getAllUsers);
  *       404:
  *         description: Usuario no encontrado
  */
-router.get('/:id', validateToken, getUserById);
+router.get('/:userId', ValidateToken, authorizeSelfOrRoles("admin"), getUserById);
 
 /**
  * @swagger
@@ -67,7 +68,7 @@ router.get('/:id', validateToken, getUserById);
  *       201:
  *         description: Usuario creado correctamente
  */
-router.post('/', validateToken, createUser);
+router.post('/', ValidateToken, authorizeRoles("admin"), createUser);
 
 /**
  * @swagger
@@ -87,7 +88,7 @@ router.post('/', validateToken, createUser);
  *       200:
  *         description: Usuario actualizado correctamente
  */
-router.put('/:id', validateToken, updateUser);
+router.put('/:userId', ValidateToken, authorizeSelfOrRoles("admin"), updateUser);
 
 
 /**
@@ -108,7 +109,7 @@ router.put('/:id', validateToken, updateUser);
  *       200:
  *         description: Usuario eliminado correctamente
  */
-router.delete('/:id', validateToken, deleteUser);
+router.delete('/:id', ValidateToken, authorizeRoles("admin"), deleteUser);
 
 module.exports = router;
  

@@ -16,7 +16,7 @@ const getAllUsers = async (limit, offset) => {
     try {
         const totalCount = await User.count();
         const users = await User.findAll({
-            attributes: ['id', 'name', 'email', 'documentId', 'postJob', 'verifyEmail', 'active'],
+            attributes: ['id', 'name', 'email', 'documentId', 'id_roll', 'verifyEmail', 'active'],
             limit: limit,
             offset: offset,
             order: [['id', 'DESC']]

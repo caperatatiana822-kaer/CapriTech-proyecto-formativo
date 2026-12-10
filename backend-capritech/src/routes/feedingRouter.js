@@ -6,7 +6,7 @@ const {getAllFeeding,
     createFeeding,
     updateFeeding,
     deleteFeeding} = require("../controllers/feedingController.js");  
-// const { validateToken } = require('../middlewares/handlerToken.js');
+const { validateToken, autorizeRoles } = require('../middlewares/handlerToken.js');
 /**
  * @swagger
  * tags:
@@ -26,7 +26,7 @@ const {getAllFeeding,
  *       200:
  *         description: Lista de registros de alimentación obtenida correctamente
  */
-router.get("/feedingsAll",  getAllFeeding)
+router.get("/feedingsAll",validateToken, autorizeRoles("gestor, pasante ") ,getAllFeeding)
 //alimentacion con id
 /**
  * @swagger
@@ -48,7 +48,7 @@ router.get("/feedingsAll",  getAllFeeding)
  *       404:
  *         description: Registro de alimentación no encontrado
  */
-router.get("/feedings/:id",  getFeedingById)
+router.get("/feedings/:id", validateToken, autorizeRoles("gestor, pasante "),getFeedingById)
 //crear alimentacion
 /**
  * @swagger
@@ -61,7 +61,7 @@ router.get("/feedings/:id",  getFeedingById)
  *       201:
  *         description: Registro de alimentación creado correctamente
  */
-router.post("/feedings",  createFeeding)
+router.post("/feedings",  validateToken, autorizeRoles("gestor, pasante "),createFeeding)
 //consultar alimentacion con id 
 /**
  * @swagger
@@ -83,7 +83,7 @@ router.post("/feedings",  createFeeding)
  *       404:
  *         description: Registro de alimentación no encontrado
  */
-router.put("/feedings/:id",  updateFeeding)
+router.put("/feedings/:id",validateToken, autorizeRoles("gestor, pasante "), updateFeeding)
 //eliminar alimentacion
 /**
  * @swagger
@@ -105,6 +105,6 @@ router.put("/feedings/:id",  updateFeeding)
  *       404:
  *         description: Registro de alimentación no encontrado
  */
-router.delete("/feedings/:id",  deleteFeeding)
+router.delete("/feedings/:id",  validateToken, autorizeRoles("gestor, pasante "),deleteFeeding)
 
 module.exports = router;

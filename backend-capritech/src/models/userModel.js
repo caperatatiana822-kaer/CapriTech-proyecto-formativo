@@ -1,5 +1,6 @@
 const db = require('../config/conectionDB');
 const { DataTypes } = require('sequelize');
+const roll = require('./rollModel');
 
 const User = db.define('User', {
     id: {
@@ -32,10 +33,9 @@ const User = db.define('User', {
         allowNull: false,
         unique: true
     },
-    postJob: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        defaultValue: "false"
+    id_roll: {
+        type: DataTypes.INTEGER,
+        allowNull: false
     },
     uuid: {
         type: DataTypes.UUID,
@@ -57,10 +57,13 @@ const User = db.define('User', {
     resetPasswordExpires: {
       type: DataTypes.DATE,
       allowNull: true
-    }
+    },
+    
 }, {
     tableName: 'users',
     timestamps: true
 });
+User.belongsTo(roll, { foreignKey: 'id_roll', as: 'rollData' });
+roll.hasMany(User, { foreignKey: 'id_roll', as: 'users' });
 
 module.exports = User;

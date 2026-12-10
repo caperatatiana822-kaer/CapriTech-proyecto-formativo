@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { Pencil, CirclePlus } from "lucide-react" 
+import FormCreationWeight, { Weight } from "@/components/weigth/formCreacion" 
 
 function formatearFecha(fechaISO: string) {
   if (!fechaISO) return "—"
@@ -24,6 +26,9 @@ export default function TablaWeight({ busqueda = "", headerExtra }: Props) {
   const [paginaActual, setPaginaActual] = useState(1)
   const [totalPaginas, setTotalPaginas] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
+
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [usuarioEditor, setUsuarioEditor] = useState<Weight | null>(null)
 
   const cargarPesajes = async (pagina = 1) => {
     try {
@@ -72,12 +77,26 @@ export default function TablaWeight({ busqueda = "", headerExtra }: Props) {
     }
   }
 
+  function handleEditarPesaje(pesaje: Weight) {
+    setUsuarioEditor(pesaje)
+    setIsModalOpen(true)
+  }
+
+  function handleAgregarPesaje() {
+    setUsuarioEditor(null)
+    setIsModalOpen(true)
+  }
+
+  function handleSuccess() {
+    cargarPesajes(paginaActual)
+  }
+
   const pesajesFiltrados = pesajes.filter((p: any) =>
     (p.chapeta || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (p.fechaPesaje || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (p.peso || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (p.responsable || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
-    (typeof p.active === "boolean" && (p.active ? "activo" : "inactivo").includes(busqueda.toLowerCase())) // 👈 Filtro de estado
+    (typeof p.active === "boolean" && (p.active ? "activo" : "inactivo").includes(busqueda.toLowerCase()))
   )
 
   return (
@@ -88,7 +107,24 @@ export default function TablaWeight({ busqueda = "", headerExtra }: Props) {
           <h1 className="text-2xl font-bold tracking-tight text-[#000000]">Pesaje</h1>
           <p className="text-gray-500 mt-1 text-sm">Registro de peso y seguimiento del crecimiento de los caprinos</p>
 
-          {headerExtra}
+          {/* AQUI ESTA LA MAGIA: flex-col en movil, flex-row en PC, y justify-between */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
+            
+            {/* El buscador (headerExtra) va a la izquierda */}
+            <div className="relative w-full max-w-xs">
+              {headerExtra || (
+                 <div className="text-sm text-gray-500">...</div> 
+              )}
+            </div>
+            
+            {/* El botón va a la derecha */}
+            <button 
+              onClick={handleAgregarPesaje} 
+              className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] transition flex items-center gap-2"
+            >
+              <CirclePlus className="w-5 h-5" /> Agregar Pesaje
+            </button>
+          </div>
         </div>
 
         <div className="p-6">
@@ -107,15 +143,15 @@ export default function TablaWeight({ busqueda = "", headerExtra }: Props) {
                   <th className="p-3 text-left font-semibold text-sm">Fecha</th>
                   <th className="p-3 text-left font-semibold text-sm">Ganancia de Peso</th>
                   <th className="p-3 text-left font-semibold text-sm">Responsable</th>
-                  {/* COLUMNA AGREGADA */}
-                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Estado</th>
+                  <th className="p-3 text-left font-semibold text-sm">Estado</th>
+                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Acciones</th>
                 </tr>
               </thead>
 
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-gray-500">
+                    <td colSpan={6} className="p-6 text-center text-gray-500">
                       <div className="flex justify-center items-center space-x-2">
                         <svg className="animate-spin h-5 w-5 text-[#844243]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -129,7 +165,7 @@ export default function TablaWeight({ busqueda = "", headerExtra }: Props) {
 
                 {!cargando && !error && pesajes.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-gray-500">
+                    <td colSpan={6} className="p-6 text-center text-gray-500">
                       Todavia no hay pesajes registrados.
                     </td>
                   </tr>
@@ -137,7 +173,7 @@ export default function TablaWeight({ busqueda = "", headerExtra }: Props) {
 
                 {!cargando && !error && pesajesFiltrados.length === 0 && pesajes.length > 0 && (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-gray-500">
+                    <td colSpan={6} className="p-6 text-center text-gray-500">
                       No se encontraron pesajes que coincidan con la búsqueda.
                     </td>
                   </tr>
@@ -156,6 +192,14 @@ export default function TablaWeight({ busqueda = "", headerExtra }: Props) {
                         }`}>
                         {item.active ? "Activo" : "Inactivo"}
                       </span>
+                    </td>
+                    <td className="p-3 text-sm text-gray-800">
+                      <button
+                        onClick={() => handleEditarPesaje(item)}
+                        className="text-blue-600 hover:text-blue-800 transition"
+                      >
+                        <Pencil className="w-5 h-5" />
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -196,6 +240,14 @@ export default function TablaWeight({ busqueda = "", headerExtra }: Props) {
           )}
         </div>
       </div>
+
+      <FormCreationWeight
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={handleSuccess}
+        usuarioEditor={usuarioEditor}
+        hideTrigger={true} 
+      />
     </div>
   )
 }

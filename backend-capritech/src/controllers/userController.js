@@ -49,9 +49,9 @@ const getAllUsers = async (req, res) => {
 
 const getUserById = async (req, res) => {
     try {
-        const { id } = req.params;
+        const { userId } = req.params;
 
-        const user = await getUserByIdService(id);
+        const user = await getUserByIdService(userId);
 
         if (!user) {
             return res.status(404).json({
@@ -89,7 +89,7 @@ const createUser = async (req, res) => {
             email,
             password,
             documento,
-            postJob,
+            id_roll,
             verifyEmail,
             active
         } = req.body;
@@ -99,7 +99,7 @@ const createUser = async (req, res) => {
             !email ||
             !password ||
             !documento ||
-            !postJob
+            !id_roll
         ) {
             return res.status(400).json({
                 success: false,
@@ -117,8 +117,8 @@ const createUser = async (req, res) => {
             email,
             password: hashedPassword,
             salt,
-            documento,
-            postJob,
+            documentId: documento,
+            id_roll,
             verifyEmail: verifyEmail ?? false,
             active: active ?? false
         };
@@ -147,14 +147,14 @@ const createUser = async (req, res) => {
 
 const updateUser = async (req, res) => {
     try {
-        const { id } = req.params;
+        const { userId } = req.params;
 
         const {
             name,
             email,
             password,
             documento,
-            postJob,
+            id_roll,
             verifyEmail,
             active
         } = req.body;
@@ -163,7 +163,7 @@ const updateUser = async (req, res) => {
             name,
             email,
             documentId: documento,
-            postJob,
+            id_roll,
             verifyEmail: typeof verifyEmail === "boolean" ? verifyEmail : false,
             active: typeof active === "boolean" ? active : true
         };
@@ -173,27 +173,23 @@ const updateUser = async (req, res) => {
             dataToValidate.password = bcrypt.hashSync(password, salt);
         }
 
-        const resultado = await serviceUpdateUser(id, dataToValidate);
+        const resultado = await serviceUpdateUser(userId, dataToValidate);
 
-        var response = new Response(true, "Usuario actualizado correctamente", resultado);
-        return res.status(200).json(response);
+        return res.status(200).json(new Response(true, "Usuario actualizado correctamente", resultado).json);
 
     } catch (error) {
         console.error("Error al actualizar el usuario:", error);
 
-        var response = new Response(false, "Error al actualizar el usuario", [
-            error.message
-        ]);
-        return res.status(500).json(response);
+        return res.status(500).json(new Response(false, "Error al actualizar el usuario", null, [error.message]).json);
     }
 };
 
 
 const deleteUser = async (req, res) => {
     try {
-        const { id } = req.params;
+        const { userId } = req.params;
 
-        const deleted = await deleteUserService(id);
+        const deleted = await deleteUserService(userId);
 
         if (deleted === 0) {
             return res.status(404).json({
@@ -206,7 +202,7 @@ const deleteUser = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: `Usuario con ID ${id} eliminado correctamente`,
+            message: `Usuario con ID ${userId} eliminado correctamente`,
             data: null,
             error: null
         });

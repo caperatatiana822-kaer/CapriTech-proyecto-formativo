@@ -5,7 +5,7 @@ const{getAllVaccination,
     createVaccination,
     updateVaccination,
     deleteVaccination} = require("../controllers/vaccinationController.js");  
-// const { validateToken } = require('../middlewares/handlerToken.js'); 
+const { validateToken, autorizeRoles } = require('../middlewares/handlerToken.js'); 
         
 /**
  * @swagger
@@ -26,7 +26,7 @@ const{getAllVaccination,
  *       200:
  *         description: Lista de registros de vacunación obtenida correctamente
  */
-router.get("/vaccinationAll",  getAllVaccination)
+router.get("/vaccinationAll",validateToken, autorizeRoles("gestor, pasante "),  getAllVaccination)
 
 /**
  * @swagger
@@ -48,7 +48,7 @@ router.get("/vaccinationAll",  getAllVaccination)
  *       404:
  *         description: Registro de vacunación no encontrado
  */
-router.get("/vaccination/:id", getVaccinationById)
+router.get("/vaccination/:id",validateToken, autorizeRoles("gestor, pasante "), getVaccinationById)
 
 /**
  * @swagger
@@ -61,7 +61,7 @@ router.get("/vaccination/:id", getVaccinationById)
  *       201:
  *         description: Registro de vacunación creado correctamente
  */
-router.post("/vaccination", createVaccination)
+router.post("/vaccination",validateToken, autorizeRoles("gestor, pasante "), createVaccination)
 
 /**
  * @swagger
@@ -83,7 +83,7 @@ router.post("/vaccination", createVaccination)
 *       404:
 *         description: Registro de vacunación no encontrado
  */
-router.put("/vaccination/:id",  updateVaccination)
+router.put("/vaccination/:id",validateToken, autorizeRoles("gestor, pasante "),  updateVaccination)
 
 /**
 * @swagger
@@ -105,6 +105,6 @@ router.put("/vaccination/:id",  updateVaccination)
 *       404:
 *         description: Registro de vacunación no encontrado
  */
-router.delete("/vaccination/:id", deleteVaccination)
+router.delete("/vaccination/:id",validateToken, autorizeRoles("gestor, pasante "), deleteVaccination)
 
 module.exports = router;

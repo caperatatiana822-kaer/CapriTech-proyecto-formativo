@@ -36,8 +36,14 @@ export default function LoginModal({ hideTrigger = false }: { hideTrigger?: bool
       const success = data.success !== undefined ? data.success : data.json?.success;
       const token = data.data?.token || data.json?.data?.token;
 
-      if (success && token) {
+            if (success && token) {
         localStorage.setItem("token", token);
+        
+        const userData = data.data?.user || data.json?.data?.user;
+        if (userData) {
+          localStorage.setItem("user", JSON.stringify(userData));
+        }
+
         toast.add({
           title: "Exito",
           description: "Bienvenido, has iniciado sesión correctamente",

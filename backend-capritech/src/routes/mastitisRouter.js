@@ -5,7 +5,7 @@ const {getAllMastitis,
     createMastitis,
     updateMastitis,
     deleteMastitis} = require("../controllers/mastitisController.js");
-// const { validateToken } = require('../middlewares/handlerToken.js');  
+const { validateToken, autorizeRoles} = require('../middlewares/handlerToken.js');  
 
 /**
  * @swagger
@@ -26,7 +26,7 @@ const {getAllMastitis,
  *       200:
  *         description: Lista de registros de mastitis obtenida correctamente
  */
-router.get("/mastitisAll", getAllMastitis)
+router.get("/mastitisAll", validateToken, autorizeRoles("gestor, pasante "), getAllMastitis)
 /**
  * @swagger
  * /api/mastitis/mastitis/{id}:
@@ -47,7 +47,7 @@ router.get("/mastitisAll", getAllMastitis)
  *       404:
  *         description: Registro de mastitis no encontrado
  */
-router.get("/mastitis/:id", getMastitisById)
+router.get("/mastitis/:id",validateToken, autorizeRoles("gestor, pasante "), getMastitisById)
 /**
  * @swagger
  * /api/mastitis/mastitis:
@@ -59,7 +59,7 @@ router.get("/mastitis/:id", getMastitisById)
  *       201:
  *         description: Registro de mastitis creado correctamente
  */
-router.post("/mastitis", createMastitis)
+router.post("/mastitis",validateToken, autorizeRoles("gestor, pasante "), createMastitis)
 /**
  * @swagger
  * /api/mastitis/mastitis/{id}:
@@ -80,7 +80,7 @@ router.post("/mastitis", createMastitis)
  *       404:
  *         description: Registro de mastitis no encontrado
  */
-router.put("/mastitis/:id",  updateMastitis)
+router.put("/mastitis/:id", validateToken, autorizeRoles("gestor, pasante "), updateMastitis)
 /**
  * @swagger
  * /api/mastitis/mastitis/{id}:
@@ -101,6 +101,6 @@ router.put("/mastitis/:id",  updateMastitis)
  *       404:
  *         description: Registro de mastitis no encontrado
  */
-router.delete("/mastitis/:id",  deleteMastitis)
+router.delete("/mastitis/:id",validateToken, autorizeRoles("gestor, pasante "),  deleteMastitis)
 
 module.exports = router;

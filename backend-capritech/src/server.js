@@ -27,7 +27,8 @@ const feedingRouter = require("./routes/feedingRouter");
 const birthsRouter = require("./routes/birthsRouter");
 const responsibleRouter = require("./routes/responsibleRouter");
 const mountsRoute = require("./routes/mountsRoute");
-const weigthRoute = require("./routes/weigthRoute")
+const weigthRoute = require("./routes/weigthRoute");
+const rollRoute = require('./routes/rollRoute');
 
 const limiter = require("./middlewares/rateLimit");
 const errorHandler = require("./middlewares/errorHandler");
@@ -46,8 +47,8 @@ app.use("/api/feeding", feedingRouter);
 app.use("/api/births", birthsRouter);
 app.use("/api/responsible", responsibleRouter);
 app.use("/api/mounts", mountsRoute);
-app.use("/api/weigth", weigthRoute)
-
+app.use("/api/weigth", weigthRoute);
+app.use('/api/roles', rollRoute);
 
 app.use((req, res, next)=>{
     const error = new Error("Ruta no encontrada");

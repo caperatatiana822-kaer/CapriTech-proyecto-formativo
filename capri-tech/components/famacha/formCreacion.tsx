@@ -13,7 +13,28 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 
-export default function FormCreacionFamacha() {
+export interface Famacha {
+  id: number
+  chapeta: number
+  responsable: string
+  resultado: string
+  observaciones?: string | null
+  active: boolean
+}
+
+interface FormCreacionFamachaProps {
+  isOpen?: boolean
+  onClose?: () => void
+  onSuccess?: () => void
+  usuarioEditor?: Famacha | null
+}
+
+export default function FormCreacionFamacha({
+  isOpen,
+  onClose,
+  onSuccess,
+  usuarioEditor = null,
+}: FormCreacionFamachaProps) {
   const [animales, setAnimales] = useState<any[]>([])
   const [responsables, setResponsables] = useState<any[]>([])
   const [chapeta, setChapeta] = useState("")
@@ -29,6 +50,13 @@ export default function FormCreacionFamacha() {
   const [cargandoResponsables, setCargandoResponsables] = useState(true)
 
   const [open, setOpen] = useState(false)
+  const esModoEdicion = Boolean(usuarioEditor)
+  const dialogOpen = isOpen !== undefined ? isOpen : open
+
+  function setDialogOpen(valor: boolean) {
+    if (onClose && !valor) onClose()
+    setOpen(valor)
+  }
 
   useEffect(() => {
     async function cargarAnimales() {
@@ -96,6 +124,17 @@ export default function FormCreacionFamacha() {
     setError("")
   }
 
+  useEffect(() => {
+    if (usuarioEditor) {
+      setChapeta(String(usuarioEditor.chapeta))
+      setResponsable(usuarioEditor.responsable || "")
+      setResultado(usuarioEditor.resultado || "")
+      setObservaciones(usuarioEditor.observaciones || "")
+    } else {
+      limpiarFormulario()
+    }
+  }, [usuarioEditor, isOpen])
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setEnviando(true)
@@ -113,17 +152,22 @@ export default function FormCreacionFamacha() {
       responsable: responsable,
       resultado: resultado,
       observaciones: observaciones,
-      active: true // 👈 FORZAMOS EL ESTADO A ACTIVO
+      ...(!esModoEdicion && { active: true })
     }
 
     try {
-      const respuesta = await fetch("http://localhost:3001/api/famacha/famacha", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(nuevaFamacha),
-      })
+      const respuesta = await fetch(
+        esModoEdicion
+          ? `http://localhost:3001/api/famacha/famacha/${usuarioEditor?.id}`
+          : "http://localhost:3001/api/famacha/famacha",
+        {
+          method: esModoEdicion ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(nuevaFamacha),
+        }
+      )
 
       const datos = await respuesta.json()
       console.log("Respuesta del backend:", datos)
@@ -135,8 +179,11 @@ export default function FormCreacionFamacha() {
       }
 
       limpiarFormulario()
-      setOpen(false)
-      window.dispatchEvent(new Event("famacha:created"))
+      setDialogOpen(false)
+      onSuccess?.()
+      if (!esModoEdicion) {
+        window.dispatchEvent(new Event("famacha:created"))
+      }
 
     } catch (error: any) {
       console.error("Error al registrar la prueba FAMACHA:", error)
@@ -147,17 +194,19 @@ export default function FormCreacionFamacha() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition flex items-center gap-2">
-          <CirclePlus className="w-5 h-5" />
-          Agregar Famacha
-        </button>
-      </DialogTrigger>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      {isOpen === undefined && (
+        <DialogTrigger asChild>
+          <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition flex items-center gap-2">
+            <CirclePlus className="w-5 h-5" />
+            Agregar Famacha
+          </button>
+        </DialogTrigger>
+      )}
 
       <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-2xl font-bold text-[#000000]">
-          Crear Famacha
+          {esModoEdicion ? "Editar Famacha" : "Crear Famacha"}
         </DialogHeader>
 
         {error && (
@@ -270,7 +319,7 @@ export default function FormCreacionFamacha() {
               disabled={enviando || cargandoAnimales || cargandoResponsables}
               className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition disabled:opacity-50"
             >
-              {enviando ? "Guardando..." : "Registrar famacha"}
+              {enviando ? "Guardando..." : esModoEdicion ? "Actualizar famacha" : "Registrar famacha"}
             </button>
           </DialogFooter>
         </form>

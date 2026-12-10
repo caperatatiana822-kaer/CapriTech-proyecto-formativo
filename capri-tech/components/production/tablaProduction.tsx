@@ -1,5 +1,7 @@
 "use client"
 import { useState, useEffect } from "react"
+import { Search, CirclePlus, Pencil } from "lucide-react" 
+import FormCreacionProduction, { Production } from "@/components/production/formCreacion" 
 
 function formatearFecha(fechaISO: string) {
   if (!fechaISO) return "—"
@@ -26,6 +28,9 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
     totalItems: 0,
     itemsPerPage: 10
   })
+
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [usuarioEditor, setUsuarioEditor] = useState<Production | null>(null)
 
   const cargarProduccion = async (page = 1) => {
     setCargando(true)
@@ -65,6 +70,20 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
     }
   }
 
+  function handleEditarProduction(item: Production) {
+    setUsuarioEditor(item)
+    setIsModalOpen(true)
+  }
+
+  function handleAgregarProduction() {
+    setUsuarioEditor(null)
+    setIsModalOpen(true)
+  }
+
+  function handleSuccess() {
+    cargarProduccion(pagination.currentPage)
+  }
+
   const produccionFiltrada = produccion.filter((p: any) =>
     (p.productionType || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (p.fecha || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -75,7 +94,7 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
     (p.nombreRecibe || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (p.instructorTecnico || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (p.observaciones || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
-    (typeof p.active === "boolean" && (p.active ? "activo" : "inactivo").includes(busqueda.toLowerCase())) // 👈 Filtro de búsqueda
+    (typeof p.active === "boolean" && (p.active ? "activo" : "inactivo").includes(busqueda.toLowerCase()))
   )
 
   return (
@@ -86,7 +105,15 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
           <h1 className="text-2xl font-bold tracking-tight text-[#000000]">Producción</h1>
           <p className="text-gray-500 mt-1 text-sm">Registro de producción y control de productos</p>
 
-          {headerExtra}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
+            <div className="relative w-full max-w-xs">
+              {headerExtra}
+            </div>
+            
+            <button onClick={handleAgregarProduction} className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[bg-[#E2EFE2]] transition flex items-center gap-2">
+              <CirclePlus className="w-5 h-5" /> Agregar Producción
+            </button>
+          </div>
         </div>
 
         <div className="p-6">
@@ -107,15 +134,15 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
                   <th className="p-3 text-left font-semibold text-sm">Quien Recibe</th>
                   <th className="p-3 text-left font-semibold text-sm">Instructor Técnico</th>
                   <th className="p-3 text-left font-semibold text-sm">Observaciones</th>
-                  {/* COLUMNA AGREGADA */}
-                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Estado</th>
+                  <th className="p-3 text-left font-semibold text-sm">Estado</th>
+                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Acciones</th>
                 </tr>
               </thead>
 
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={14} className="p-6 text-center text-gray-500">
+                    <td colSpan={15} className="p-6 text-center text-gray-500">
                       Cargando producción...
                     </td>
                   </tr>
@@ -123,7 +150,7 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
 
                 {!cargando && produccion.length === 0 && (
                   <tr>
-                    <td colSpan={14} className="p-6 text-center text-gray-500">
+                    <td colSpan={15} className="p-6 text-center text-gray-500">
                       Todavía no hay producción registrada.
                     </td>
                   </tr>
@@ -131,7 +158,7 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
 
                 {!cargando && produccionFiltrada.length === 0 && produccion.length > 0 && (
                   <tr>
-                    <td colSpan={14} className="p-6 text-center text-gray-500">
+                    <td colSpan={15} className="p-6 text-center text-gray-500">
                       No se encontraron registros que coincidan con la búsqueda.
                     </td>
                   </tr>
@@ -160,6 +187,14 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
                           }`}>
                           {item.active ? "Activo" : "Inactivo"}
                         </span>
+                      </td>
+                      <td className="p-3 text-sm text-gray-800">
+                        <button
+                          onClick={() => handleEditarProduction(item)}
+                          className="text-blue-600 hover:text-blue-800 transition"
+                        >
+                          <Pencil className="w-5 h-5" />
+                        </button>
                       </td>
                     </tr>
                   )
@@ -201,6 +236,13 @@ export default function TablaProduction({ busqueda = "", headerExtra }: Props) {
           )}
         </div>
       </div>
+
+      <FormCreacionProduction
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={handleSuccess}
+        usuarioEditor={usuarioEditor}
+      />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { Pencil } from "lucide-react"
+import FormCreacionFamacha, { Famacha } from "@/components/famacha/formCreacion"
 
 type Props = {
   busqueda?: string
@@ -14,6 +16,8 @@ export default function TablaFamacha({ busqueda = "", headerExtra }: Props) {
   const [paginaActual, setPaginaActual] = useState(1)
   const [totalPaginas, setTotalPaginas] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [usuarioEditor, setUsuarioEditor] = useState<Famacha | null>(null)
 
   const cargarFamacha = async (pagina = 1) => {
     try {
@@ -59,6 +63,15 @@ export default function TablaFamacha({ busqueda = "", headerExtra }: Props) {
     if (pagina >= 1 && pagina <= totalPaginas) {
       cargarFamacha(pagina)
     }
+  }
+
+  function handleEditarFamacha(registro: Famacha) {
+    setUsuarioEditor(registro)
+    setIsModalOpen(true)
+  }
+
+  function handleSuccess() {
+    cargarFamacha(paginaActual)
   }
 
   function getResultadoTexto(resultado: string) {
@@ -118,14 +131,15 @@ export default function TablaFamacha({ busqueda = "", headerExtra }: Props) {
                   <th className="p-3 text-left font-semibold text-sm">Responsable</th>
                   <th className="p-3 text-left font-semibold text-sm">Resultado</th>
                   <th className="p-3 text-left font-semibold text-sm">Observaciones</th>
-                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Estado</th>
+                  <th className="p-3 text-left font-semibold text-sm">Estado</th>
+                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Acciones</th>
                 </tr>
               </thead>
 
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-gray-500">
+                    <td colSpan={6} className="p-6 text-center text-gray-500">
                       <div className="flex justify-center items-center space-x-2">
                         <svg className="animate-spin h-5 w-5 text-[#844243]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -139,7 +153,7 @@ export default function TablaFamacha({ busqueda = "", headerExtra }: Props) {
 
                 {!cargando && !error && registros.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-gray-500">
+                    <td colSpan={6} className="p-6 text-center text-gray-500">
                       Todavia no hay registros de FAMACHA.
                     </td>
                   </tr>
@@ -148,7 +162,7 @@ export default function TablaFamacha({ busqueda = "", headerExtra }: Props) {
                 {/* Mensaje si la búsqueda no arroja resultados */}
                 {!cargando && !error && registrosFiltrados.length === 0 && registros.length > 0 && (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-gray-500">
+                    <td colSpan={6} className="p-6 text-center text-gray-500">
                       No se encontraron registros que coincidan con la búsqueda.
                     </td>
                   </tr>
@@ -172,6 +186,15 @@ export default function TablaFamacha({ busqueda = "", headerExtra }: Props) {
                           }`}>
                           {registro.active ? "Activo" : "Inactivo"}
                         </span>
+                      </td>
+                      <td className="p-3 text-sm text-gray-800">
+                        <button
+                          onClick={() => handleEditarFamacha(registro)}
+                          className="text-blue-600 hover:text-blue-800 transition"
+                          aria-label={`Editar FAMACHA de la chapeta ${registro.chapeta}`}
+                        >
+                          <Pencil className="w-5 h-5" />
+                        </button>
                       </td>
                     </tr>
                   )
@@ -209,10 +232,21 @@ export default function TablaFamacha({ busqueda = "", headerExtra }: Props) {
                   Siguiente →
                 </button>
               </div>
+
             </div>
           )}
         </div>
       </div>
+
+      <FormCreacionFamacha
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false)
+          setUsuarioEditor(null)
+        }}
+        onSuccess={handleSuccess}
+        usuarioEditor={usuarioEditor}
+      />
     </div>
   );
 }

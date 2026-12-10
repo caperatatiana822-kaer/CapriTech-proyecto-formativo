@@ -1,7 +1,7 @@
 "use client"
 import { useState, useEffect } from "react"
-import { Pencil } from "lucide-react" // <-- 1. Importamos el lápiz
-import FormCreacionLivestock, { Livestock } from "@/components/livestokc/formCreacion" // Ajusta tu ruta
+import { Search, CirclePlus, Pencil } from "lucide-react" 
+import FormCreacionLivestock, { Livestock } from "@/components/livestokc/formCreacion"
 
 function formatearFecha(fechaISO: string) {
   if (!fechaISO) return "—"
@@ -24,7 +24,6 @@ export default function TablaLivestock({ busqueda = "", headerExtra }: Props) {
     itemsPerPage: 10
   })
 
-  // 2. Estados para el modal y el elemento a editar
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [usuarioEditor, setUsuarioEditor] = useState<Livestock | null>(null)
 
@@ -66,13 +65,16 @@ export default function TablaLivestock({ busqueda = "", headerExtra }: Props) {
     }
   }
 
-  // 3. Función para editar
   function handleEditarAnimal(animal: Livestock) {
     setUsuarioEditor(animal)
     setIsModalOpen(true)
   }
 
-  // 4. Función de éxito
+  function handleAgregarAnimal() {
+    setUsuarioEditor(null)
+    setIsModalOpen(true)
+  }
+
   function handleSuccess() {
     cargarAnimales(pagination.currentPage)
   }
@@ -90,12 +92,21 @@ export default function TablaLivestock({ busqueda = "", headerExtra }: Props) {
     <div className="py-10 px-6 bg-gray-50 min-h-screen">
       <div className="max-w-6xl mx-auto bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
 
-        {/* TUS ESTILOS ORIGINALES INTACTOS */}
-        <div className="bg-white p-6 ">
+        <div className="bg-white p-6">
           <h1 className="text-2xl font-bold tracking-tight text-[#000000]">Caprinos</h1>
           <p className="text-gray-500 mt-1 text-sm">Registro general de animales</p>
 
-          {headerExtra}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
+            <div className="relative w-full max-w-xs">
+              {headerExtra || (
+                 <div className="text-sm text-gray-500">...</div> 
+              )}
+            </div>
+            
+            <button onClick={handleAgregarAnimal} className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[bg-[#E2EFE2]] transition flex items-center gap-2">
+              <CirclePlus className="w-5 h-5" /> Agregar Caprino
+            </button>
+          </div>
         </div>
 
         <div className="p-6">
@@ -111,7 +122,6 @@ export default function TablaLivestock({ busqueda = "", headerExtra }: Props) {
                   <th className="p-3 text-left font-semibold text-sm">Etapa de Producción</th>
                   <th className="p-3 text-left font-semibold text-sm">Observaciones</th>
                   <th className="p-3 text-left font-semibold text-sm">Estado</th>
-                  {/* 5. Nueva columna de Acciones */}
                   <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Acciones</th>
                 </tr>
               </thead>
@@ -159,7 +169,6 @@ export default function TablaLivestock({ busqueda = "", headerExtra }: Props) {
                           {animal.active ? "Activo" : "Inactivo"}
                         </span>
                       </td>
-                      {/* 6. Celda con el botón de editar */}
                       <td className="p-3 text-sm text-gray-800">
                         <button
                           onClick={() => handleEditarAnimal(animal)}
@@ -207,7 +216,6 @@ export default function TablaLivestock({ busqueda = "", headerExtra }: Props) {
         </div>
       </div>
 
-      {/* 7. Se llama al componente enviándole las props */}
       <FormCreacionLivestock
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

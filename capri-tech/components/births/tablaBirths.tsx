@@ -1,5 +1,7 @@
 "use client"
 import { useState, useEffect } from "react"
+import { Pencil, CirclePlus } from "lucide-react" 
+import FormCreacionNacimiento, { Birth } from "@/components/births/formCreacion" 
 
 function formatearFecha(fechaISO: string) {
   if (!fechaISO) return "—"
@@ -16,13 +18,24 @@ export default function TablaBirths({ busqueda = "", headerExtra }: Props) {
   const [totalPaginas, setTotalPaginas] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
 
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [usuarioEditor, setUsuarioEditor] = useState<Birth | null>(null)
+
   const cargarNacimientos = async (pagina = 1) => {
     try {
       setCargando(true)
       setError("")
       const limite = 10
       const offset = (pagina - 1) * limite
-      const respuesta = await fetch(`http://localhost:3001/api/births/birthsAll?limit=${limite}&offset=${offset}`)
+
+      const token = localStorage.getItem("token");
+      const respuesta = await fetch(`http://localhost:3001/api/births/birthsAll?limit=${limite}&offset=${offset}`,{
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        }
+      })
       const datos = await respuesta.json()
       
       if (!respuesta.ok) throw new Error(datos.message || `Error ${respuesta.status}`)
@@ -51,6 +64,20 @@ export default function TablaBirths({ busqueda = "", headerExtra }: Props) {
     if (pagina >= 1 && pagina <= totalPaginas) cargarNacimientos(pagina)
   }
 
+  function handleEditarBirth(item: Birth) {
+    setUsuarioEditor(item)
+    setIsModalOpen(true)
+  }
+
+  function handleAgregarBirth() {
+    setUsuarioEditor(null)
+    setIsModalOpen(true)
+  }
+
+  function handleSuccess() {
+    cargarNacimientos(paginaActual)
+  }
+
   const filtrados = nacimientos.filter((n: any) =>
     (n.razas || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (n.responsable || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -61,10 +88,20 @@ export default function TablaBirths({ busqueda = "", headerExtra }: Props) {
   return (
     <div className="py-10 px-6 bg-gray-50 min-h-screen">
       <div className="max-w-6xl mx-auto bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
+
         <div className="bg-white p-6">
           <h1 className="text-2xl font-bold tracking-tight text-[#000000]">Partos</h1>
           <p className="text-gray-500 mt-1 text-sm">Historial y resultados de partos</p>
-          {headerExtra}
+
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
+            <div className="relative w-full max-w-xs">
+              {headerExtra}
+            </div>
+            
+            <button onClick={handleAgregarBirth} className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[bg-[#E2EFE2]] transition flex items-center gap-2">
+              <CirclePlus className="w-5 h-5" /> Agregar Parto
+            </button>
+          </div>
         </div>
 
         <div className="p-6">
@@ -82,14 +119,15 @@ export default function TablaBirths({ busqueda = "", headerExtra }: Props) {
                   <th className="p-3 text-left font-semibold text-sm">Machos</th>
                   <th className="p-3 text-left font-semibold text-sm">Hembras</th>
                   <th className="p-3 text-left font-semibold text-sm">Responsable</th>
-                  {/* COLUMNA DE ESTADO AGREGADA */}
-                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Estado</th>
+                  <th className="p-3 text-left font-semibold text-sm">Estado</th>
+                  {/* 4. Columna de Acciones agregada */}
+                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={9} className="p-6 text-center text-gray-500">
+                    <td colSpan={10} className="p-6 text-center text-gray-500">
                       Cargando partos...
                     </td>
                   </tr>
@@ -97,16 +135,15 @@ export default function TablaBirths({ busqueda = "", headerExtra }: Props) {
                 
                 {!cargando && !error && nacimientos.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="p-6 text-center text-gray-500">
+                    <td colSpan={10} className="p-6 text-center text-gray-500">
                       No hay partos registrados.
                     </td>
                   </tr>
                 )}
 
-                {/* Mensaje si la búsqueda no arroja resultados */}
                 {!cargando && !error && filtrados.length === 0 && nacimientos.length > 0 && (
                   <tr>
-                    <td colSpan={9} className="p-6 text-center text-gray-500">
+                    <td colSpan={10} className="p-6 text-center text-gray-500">
                       No se encontraron partos que coincidan con la búsqueda.
                     </td>
                   </tr>
@@ -130,6 +167,14 @@ export default function TablaBirths({ busqueda = "", headerExtra }: Props) {
                         {n.active ? "Activo" : "Inactivo"}
                       </span>
                     </td>
+                    <td className="p-3 text-sm text-gray-800">
+                      <button
+                        onClick={() => handleEditarBirth(n)}
+                        className="text-blue-600 hover:text-blue-800 transition"
+                      >
+                        <Pencil className="w-5 h-5" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -147,6 +192,13 @@ export default function TablaBirths({ busqueda = "", headerExtra }: Props) {
           )}
         </div>
       </div>
+
+      <FormCreacionNacimiento
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={handleSuccess}
+        usuarioEditor={usuarioEditor}
+      />
     </div>
   );
 }

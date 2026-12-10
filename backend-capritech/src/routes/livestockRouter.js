@@ -6,7 +6,7 @@ const {getAllLivestock,
     updateLivestock, 
     deleteLivestock} = require("../controllers/livestockController.js");
 
-// const { validateToken } = require('../middlewares/handlerToken');
+const { validateToken, autorizeRoles } = require('../middlewares/handlerToken');
 /**
  * @swagger
  * tags:
@@ -27,7 +27,7 @@ const {getAllLivestock,
  *       200:
  *         description: Lista de semovientes obtenida correctamente
  */
-router.get("/livestockAll", getAllLivestock)
+router.get("/livestockAll",validateToken, autorizeRoles("gestor, pasante, instructor"), getAllLivestock)
 
 /**
  * @swagger
@@ -50,7 +50,7 @@ router.get("/livestockAll", getAllLivestock)
  *         description: Semoviente no encontrado
  */
 //semoviente con id
-router.get("/livestock/:id",  getLivestockById)
+router.get("/livestock/:id", validateToken, autorizeRoles("gestor, pasante, instructor"), getLivestockById)
 
 /**
  * @swagger
@@ -64,7 +64,7 @@ router.get("/livestock/:id",  getLivestockById)
  *         description: Semoviente creado correctamente
  */
 //crear semoviente
-router.post("/livestock",  createLivestock)
+router.post("/livestock", validateToken, autorizeRoles("gestor, pasante"), createLivestock)
 
 /**
  * @swagger
@@ -85,7 +85,7 @@ router.post("/livestock",  createLivestock)
  *         description: Semoviente actualizado correctamente
  */
 //consultar semoviente con id
-router.put("/livestock/:id", updateLivestock)
+router.put("/livestock/:id", validateToken, autorizeRoles("gestor, pasante"), updateLivestock)
 /**
  * @swagger
  * /api/livestock/livestock/{id}:
@@ -105,6 +105,6 @@ router.put("/livestock/:id", updateLivestock)
  *         description: Semoviente eliminado correctamente
  */
 //eliminar semoviente
-router.delete("/livestock/:id",  deleteLivestock)
+router.delete("/livestock/:id",  validateToken, autorizeRoles("gestor, pasante, instructor"), deleteLivestock)
 
 module.exports = router;

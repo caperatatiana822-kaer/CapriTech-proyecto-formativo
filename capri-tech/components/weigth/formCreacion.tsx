@@ -12,7 +12,30 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 
-function FormCreationWeight() {
+export interface Weight {
+  id: number;
+  chapeta: string;
+  fechaPesaje: string;
+  peso: number;
+  responsable: string;
+  active: boolean;
+}
+
+interface FormCreationWeightProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+  onSuccess?: () => void;
+  usuarioEditor?: Weight | null;
+  hideTrigger?: boolean; // <-- NUEVA PROPIEDAD
+}
+
+function FormCreationWeight({
+  isOpen,
+  onClose,
+  onSuccess,
+  usuarioEditor = null,
+  hideTrigger = false, // <-- VALOR POR DEFECTO
+}: FormCreationWeightProps) {
   const [animales, setAnimales] = useState<any[]>([])
   const [responsables, setResponsables] = useState<any[]>([]) 
   const [chapeta, setChapeta] = useState("")
@@ -24,6 +47,19 @@ function FormCreationWeight() {
   const [cargandoAnimales, setCargandoAnimales] = useState(true)
   const [cargandoResponsables, setCargandoResponsables] = useState(true) 
   const [open, setOpen] = useState(false)
+
+  const esModoEdicion = Boolean(usuarioEditor);
+
+  useEffect(() => {
+    if (usuarioEditor) {
+      setChapeta(String(usuarioEditor.chapeta) || "")
+      setFecha(usuarioEditor.fechaPesaje ? new Date(usuarioEditor.fechaPesaje).toISOString().split('T')[0] : "")
+      setPeso(String(usuarioEditor.peso) || "")
+      setResponsable(usuarioEditor.responsable || "")
+    } else {
+      limpiarFormulario()
+    }
+  }, [usuarioEditor, isOpen])
 
   useEffect(() => {
     async function cargarAnimales() {
@@ -115,12 +151,17 @@ function FormCreationWeight() {
       fechaPesaje: fecha,
       peso: parseFloat(peso),
       responsable: responsable,
-      active: true, // 👈 FORZAMOS EL ESTADO ACTIVO
+      active: true,
     }
 
+    const url = esModoEdicion
+      ? `http://localhost:3001/api/weigth/weigth/${usuarioEditor?.id}`
+      : "http://localhost:3001/api/weigth/weigth"
+    const method = esModoEdicion ? "PUT" : "POST"
+
     try {
-      const respuesta = await fetch("http://localhost:3001/api/weigth/weigth", {
-        method: "POST",
+      const respuesta = await fetch(url, {
+        method: method,
         headers: {
           "Content-Type": "application/json",
         },
@@ -138,6 +179,7 @@ function FormCreationWeight() {
 
       limpiarFormulario()
       setOpen(false)
+      if (onSuccess) onSuccess()
       window.dispatchEvent(new Event("weigth:created"))
 
     } catch (error: any) {
@@ -148,18 +190,18 @@ function FormCreationWeight() {
     }
   }
 
+  const dialogOpen = isOpen !== undefined ? isOpen : open
+  const setDialogOpen = (valor: boolean) => {
+    if (onClose && !valor) onClose()
+    setOpen(valor)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition flex items-center gap-2">
-          <CirclePlus className="w-5 h-5" />
-          Agregar Pesaje
-        </button>
-      </DialogTrigger>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
 
       <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-2xl font-bold text-[#000000]">
-          Formulario de Pesaje
+          {esModoEdicion ? "Editar Pesaje" : "Crear Pesaje"}
         </DialogHeader>
 
         {error && (
@@ -256,7 +298,7 @@ function FormCreationWeight() {
           <DialogFooter className="md:col-span-2 flex justify-end mt-2 !border-t-0 !bg-transparent">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => setDialogOpen(false)}
               className="bg-gray-100 border border-gray-300 text-gray-700 font-semibold px-6 py-3 rounded-lg shadow-sm hover:bg-gray-200 hover:border-gray-400 transition"
             >
               Cancelar
@@ -266,7 +308,7 @@ function FormCreationWeight() {
               disabled={enviando || cargandoAnimales || cargandoResponsables}
               className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition disabled:opacity-50"
             >
-              {enviando ? "Registrando..." : "Registrar Pesaje"}
+              {enviando ? "Guardando..." : esModoEdicion ? "Actualizar Pesaje" : "Registrar Pesaje"}
             </button>
           </DialogFooter>
         </form>

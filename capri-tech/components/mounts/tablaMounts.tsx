@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { Pencil, CirclePlus } from "lucide-react" 
+import FormCreacionMount, { Mount } from "@/components/mounts/formCreacion" 
 
 function formatearFecha(fechaISO: string) {
   if (!fechaISO) return "—"
@@ -18,6 +20,9 @@ export default function TablaMounts({ busqueda = "", headerExtra }: Props) {
   const [paginaActual, setPaginaActual] = useState(1)
   const [totalPaginas, setTotalPaginas] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
+
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [usuarioEditor, setUsuarioEditor] = useState<Mount | null>(null)
 
   const cargarMontas = async (pagina = 1) => {
     try {
@@ -60,6 +65,20 @@ export default function TablaMounts({ busqueda = "", headerExtra }: Props) {
     }
   }
 
+  function handleEditarMount(item: Mount) {
+    setUsuarioEditor(item)
+    setIsModalOpen(true)
+  }
+
+  function handleAgregarMount() {
+    setUsuarioEditor(null)
+    setIsModalOpen(true)
+  }
+
+  function handleSuccess() {
+    cargarMontas(paginaActual)
+  }
+
   const montasFiltradas = montas.filter((m: any) =>
     (m.fechaMonta || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (m.chapetaMacho || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -67,18 +86,25 @@ export default function TablaMounts({ busqueda = "", headerExtra }: Props) {
     (m.numeroMonta || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (m.posibleFechaParto || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (m.responsable || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
-    (typeof m.active === "boolean" && (m.active ? "activo" : "inactivo").includes(busqueda.toLowerCase())) // 👈 Filtro de búsqueda
+    (typeof m.active === "boolean" && (m.active ? "activo" : "inactivo").includes(busqueda.toLowerCase()))
   )
 
   return (
     <div className="py-10 px-6 bg-gray-50 min-h-screen">
       <div className="max-w-6xl mx-auto bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
-
         <div className="bg-white p-6">
           <h1 className="text-2xl font-bold tracking-tight text-[#000000]">Montas</h1>
           <p className="text-gray-500 mt-1 text-sm">Registro de montas y seguimiento reproductivo</p>
 
-          {headerExtra}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
+            <div className="relative w-full max-w-xs">
+              {headerExtra}
+            </div>
+            
+            <button onClick={handleAgregarMount} className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[bg-[#E2EFE2]] transition flex items-center gap-2">
+              <CirclePlus className="w-5 h-5" /> Agregar Monta
+            </button>
+          </div>
         </div>
 
         <div className="p-6">
@@ -92,26 +118,27 @@ export default function TablaMounts({ busqueda = "", headerExtra }: Props) {
                   <th className="p-3 text-left font-semibold text-sm">Número de Monta</th>
                   <th className="p-3 text-left font-semibold text-sm">Posible Fecha de Parto</th>
                   <th className="p-3 text-left font-semibold text-sm">Responsable</th>
-                  {/* COLUMNA AGREGADA */}
-                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Estado</th>
+                  <th className="p-3 text-left font-semibold text-sm">Estado</th>
+                  {/* 4. Columna de Acciones agregada */}
+                  <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-gray-500">Cargando montas...</td>
+                    <td colSpan={8} className="p-6 text-center text-gray-500">Cargando montas...</td>
                   </tr>
                 )}
                 
                 {!cargando && montas.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-gray-500">Todavía no hay montas registradas.</td>
+                    <td colSpan={8} className="p-6 text-center text-gray-500">Todavía no hay montas registradas.</td>
                   </tr>
                 )}
 
                 {!cargando && montasFiltradas.length === 0 && montas.length > 0 && (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-gray-500">
+                    <td colSpan={8} className="p-6 text-center text-gray-500">
                       No se encontraron montas que coincidan con la búsqueda.
                     </td>
                   </tr>
@@ -132,6 +159,15 @@ export default function TablaMounts({ busqueda = "", headerExtra }: Props) {
                         }`}>
                         {item.active ? "Activo" : "Inactivo"}
                       </span>
+                    </td>
+                    {/* 5. Botón de Editar */}
+                    <td className="p-3 text-sm text-gray-800">
+                      <button
+                        onClick={() => handleEditarMount(item)}
+                        className="text-blue-600 hover:text-blue-800 transition"
+                      >
+                        <Pencil className="w-5 h-5" />
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -172,6 +208,13 @@ export default function TablaMounts({ busqueda = "", headerExtra }: Props) {
           )}
         </div>
       </div>
+
+      <FormCreacionMount
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={handleSuccess}
+        usuarioEditor={usuarioEditor}
+      />
     </div>
   )
 }

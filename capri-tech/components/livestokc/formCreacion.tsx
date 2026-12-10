@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
-import { CalendarIcon, CirclePlus } from "lucide-react"
+import { CalendarIcon } from "lucide-react" 
 import { Toaster, toast } from "@/components/ui/toast";
 
 import { Calendar } from "@/components/ui/calendar"
@@ -18,10 +18,8 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog" 
 
-// 1. Exportar la interfaz
 export interface Livestock {
   id: number;
   nombre: string;
@@ -34,7 +32,6 @@ export interface Livestock {
   active: boolean;
 }
 
-// 2. Props con 'usuarioEditor' por defecto null
 interface FormCreacionLivestockProps {
   isOpen?: boolean;
   onClose?: () => void;
@@ -59,7 +56,6 @@ function FormCreacionLivestock({
 
   const [open, setOpen] = useState(false)
 
-  // 3. Constante modo edición
   const esModoEdicion = Boolean(usuarioEditor);
 
   function limpiarFormulario() {
@@ -72,7 +68,6 @@ function FormCreacionLivestock({
     setObservaciones("")
   }
 
-  // 4. useEffect
   useEffect(() => {
     if (usuarioEditor) {
       setNombre(usuarioEditor.nombre || "")
@@ -101,7 +96,6 @@ function FormCreacionLivestock({
       observaciones: observaciones,
     }
 
-    // 5. URL y método según el modo
     const url = esModoEdicion
       ? `http://localhost:3001/api/livestock/livestock/${usuarioEditor?.id}`
       : "http://localhost:3001/api/livestock/livestock"
@@ -142,7 +136,6 @@ function FormCreacionLivestock({
     }
   }
 
-  // Control del Dialog
   const dialogOpen = isOpen !== undefined ? isOpen : open
   const setDialogOpen = (valor: boolean) => {
     if (onClose && !valor) onClose()
@@ -151,22 +144,13 @@ function FormCreacionLivestock({
 
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      {/* AQUÍ ESTÁ TU BOTÓN ORIGINAL DE AGREGAR */}
-      <DialogTrigger asChild>
-        <button className="bg-[#aff5af]  text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[bg-[#E2EFE2]] transition flex items-center gap-2">
-          <CirclePlus className="w-5 h-5" />
-          Agregar Caprino
-        </button>
-      </DialogTrigger>
 
       <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-2xl font-bold text-[#000000]">
-          {/* 6. Título dinámico */}
           {esModoEdicion ? "Editar caprino" : "Crear caprino"}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-          {/* ... AQUÍ VA TODO TU FORMULARIO TAL CUAL LO TENÍAS ... */}
           <div>
             <label className="block text-sm font-semibold text-[#000000] mb-2">Nombre</label>
             <input
@@ -296,7 +280,6 @@ function FormCreacionLivestock({
               disabled={enviando}
               className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition disabled:opacity-50"
             >
-              {/* 7. Nombre del botón dinámico */}
               {enviando ? "Registrando..." : esModoEdicion ? "Actualizar Caprino" : "Guardar"}
             </button>
           </DialogFooter>

@@ -33,46 +33,68 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ where: { email: email } });
+    if (!email || !password) {
+      return res.status(400).json(
+        new Response(false, "Correo o contraseña vacíos", null, ["Debe completar todos los campos"]).json
+      );
+    }
+
+    const user = await User.findOne({
+      where: { email },
+      include: [{ model: require('../models/rollModel'), as: 'rollData' }]
+    });
 
     if (!user) {
-      return res.status(401).json(new Response(false, "Error en el login", null, ["Usuario o contraseña incorrectos"]).json);
+      return res.status(401).json(
+        new Response(false, "Error en el login", null, ["Usuario o contraseña incorrectos"]).json
+      );
+    }
+
+    if (!bcrypt.compareSync(password, user.password)) {
+      return res.status(401).json(
+        new Response(false, "Error en el login", null, ["Usuario o contraseña incorrectos"]).json
+      );
     }
 
     if (!user.active) {
-      return res.status(403).json(new Response(false, "Error en el login", null, ["El usuario está inactivo"]).json);
+      return res.status(403).json(
+        new Response(false, "Usuario inactivo", null, ["Su cuenta se encuentra inactiva. Contacte al administrador."]).json
+      );
     }
 
-    const passwordCorrect = await bcrypt.compare(password, user.password);
-
-    if (!passwordCorrect) {
-      return res.status(401).json(new Response(false, "Error en el login", null, ["Usuario o contraseña incorrectos"]).json);
-    }
+    const roleSlug = user.rollData?.slug || "pasante";
+    const roleName = user.rollData?.name_roll || "Pasante";
 
     const token = jwt.sign(
       {
-        id: user.id,
-        username: user.username,
-        role: user.role,
+        userId: user.id,
+        uuid: user.uuid,
+        name: user.name,
+        email: user.email,
+        role: roleSlug,
+        roleName: roleName,
       },
       JWT_KEY_SECRET,
-      { expiresIn: "2h" }
+      { expiresIn: "1h" }
     );
 
-    const response = new Response(true, "Login exitoso", {
-      token,
-      user: {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        role: user.role,
-      },
-    });
-
-    return res.status(200).json(response.json);
+    return res.status(200).json(
+      new Response(true, "Login exitoso", {
+        token,
+        user: {
+          userId: user.id,
+          name: user.name,
+          email: user.email,
+          role: roleSlug,
+          roleName: roleName,
+        },
+      }).json
+    );
   } catch (error) {
     console.error("Error en login:", error);
-    return res.status(500).json(new Response(false, "Error interno en el login", null, [error.message]).json);
+    return res.status(500).json(
+      new Response(false, "Error interno en el login", null, [error.message]).json
+    );
   }
 };
 

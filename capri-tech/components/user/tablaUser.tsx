@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Search, CirclePlus, Pencil } from "lucide-react" 
+import { Search, CirclePlus, Pencil } from "lucide-react"
 import FormCreacionUsuario, { User } from "@/components/user/formCreacion"
 
 export default function TablaUsuario() {
@@ -17,19 +17,27 @@ export default function TablaUsuario() {
 
   const [busqueda, setBusqueda] = useState("")
 
-        const cargarUsuarios = async (pagina = 1) => {
+  const cargarUsuarios = async (pagina = 1) => {
     try {
       setCargando(true)
       setError("")
       const limite = 10
-      
-      const respuesta = await fetch(`http://localhost:3001/api/user?limit=${limite}&page=${pagina}`)
+
+      const token = localStorage.getItem("token");
+
+      const respuesta = await fetch(`http://localhost:3001/api/user?limit=${limite}&page=${pagina}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        }
+      })
       const datos = await respuesta.json().catch(() => ({}))
-      
+
       if (!respuesta.ok) throw new Error(datos.message || "Error al cargar usuarios")
 
       const lista = Array.isArray(datos?.data) ? datos.data : []
-      
+
       const total = Number(datos?.pagination?.total ?? lista.length ?? 0)
       const paginas = Number(datos?.pagination?.totalPages ?? 1)
       const paginaActualServidor = Number(datos?.pagination?.page ?? pagina)
@@ -38,7 +46,7 @@ export default function TablaUsuario() {
       setTotalItems(total)
       setTotalPaginas(paginas || 1)
       setPaginaActual(paginaActualServidor || pagina)
-      
+
     } catch (error: any) {
       console.error("Error al cargar los usuarios:", error)
       setError(error.message || "No se pudieron cargar los usuarios")
@@ -57,7 +65,7 @@ export default function TablaUsuario() {
   }
 
   function handleAgregarUsuario() {
-    setUsuarioEditor(null) 
+    setUsuarioEditor(null)
     setIsModalOpen(true)
   }
 
@@ -76,7 +84,9 @@ export default function TablaUsuario() {
     (u.name || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (u.email || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
     (u.documento || u.documentId || "").toString().toLowerCase().includes(busqueda.toLowerCase()) ||
-    (u.postJob || "").toString().toLowerCase().includes(busqueda.toLowerCase())
+    (Array.isArray(u.postJob)
+      ? u.postJob.join(" ").toLowerCase().includes(busqueda.toLowerCase())
+      : (u.postJob || "").toString().toLowerCase().includes(busqueda.toLowerCase()))
   )
 
   return (
@@ -120,7 +130,7 @@ export default function TablaUsuario() {
                   <th className="p-3 text-left font-semibold text-sm">Nombre</th>
                   <th className="p-3 text-left font-semibold text-sm">Email</th>
                   <th className="p-3 text-left font-semibold text-sm">Documento</th>
-                  <th className="p-3 text-left font-semibold text-sm">Cargo</th>
+                  <th className="p-3 text-left font-semibold text-sm">Cargos</th>
                   <th className="p-3 text-left font-semibold text-sm">Estado</th>
                   <th className="p-3 text-left font-semibold text-sm rounded-r-lg">Acciones</th>
                 </tr>
@@ -129,7 +139,7 @@ export default function TablaUsuario() {
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-gray-500"> 
+                    <td colSpan={7} className="p-6 text-center text-gray-500">
                       Cargando usuarios...
                     </td>
                   </tr>
@@ -137,7 +147,7 @@ export default function TablaUsuario() {
 
                 {!cargando && !error && usuarios.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="p-6 text-center text-gray-500"> 
+                    <td colSpan={7} className="p-6 text-center text-gray-500">
                       Todavia no hay usuarios registrados.
                     </td>
                   </tr>
@@ -150,11 +160,15 @@ export default function TablaUsuario() {
                       <td className="p-3 text-sm text-gray-800 capitalize">{usuario.name}</td>
                       <td className="p-3 text-sm text-gray-800">{usuario.email}</td>
                       <td className="p-3 text-sm text-gray-800">{usuario.documento || usuario.documentId}</td>
-                      <td className="p-3 text-sm text-gray-800 capitalize">{usuario.postJob}</td>
+                      <td className="p-3 text-sm text-gray-800">
+                        {/* Renderizado del array de cargos */}
+                        {Array.isArray(usuario.postJob)
+                          ? usuario.postJob.join(", ")
+                          : usuario.postJob}
+                      </td>
                       <td className="p-3 text-sm text-gray-800 capitalize">
-                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                          usuario.active ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
-                        }`}>
+                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${usuario.active ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+                          }`}>
                           {usuario.active ? "Activo" : "Inactivo"}
                         </span>
                       </td>

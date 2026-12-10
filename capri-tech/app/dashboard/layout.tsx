@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Settings, LogOut, User, Key } from "lucide-react"
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-siderbar"
@@ -27,6 +28,7 @@ import {
 
 import FormActualizarPerfil from "@/components/profile/formProfile"
 import FormActualizarPassword from "@/components/profile/formPassword"
+
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -54,6 +56,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   };
 
   return (
+    <ProtectedRoute redirectTo="/">
     <TooltipProvider delayDuration={0}>
       <SidebarProvider>
         <AppSidebar />
@@ -160,5 +163,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         onClose={() => setPasswordOpen(false)}
       />
     </TooltipProvider>
+    </ProtectedRoute>
   )
 }
