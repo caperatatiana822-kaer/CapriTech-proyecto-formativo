@@ -8,7 +8,7 @@ const {
     updateWeigth,
     deleteWeigth
 } = require("../controllers/weigthController");
-// const { validateToken } = require('../middlewares/handlerToken');
+const { validateToken, autorizeRoles } = require('../middlewares/handlerToken');
 
 /**
  * @swagger
@@ -30,7 +30,7 @@ const {
  *         description: Lista de registros de peso obtenida correctamente
  */
 // router.get("/weigthAll", validateToken, getAllWeigth);
-router.get("/weigthAll", getAllWeigth);
+router.get("/weigthAll", validateToken, autorizeRoles("gestor, pasante, instructor"),getAllWeigth);
 /**
  * @swagger
  * /api/weigth/weigth/{id}:
@@ -52,7 +52,7 @@ router.get("/weigthAll", getAllWeigth);
  *         description: Registro de peso no encontrado
  */
 // router.get("/weigth/:id", validateToken, getWeigthById);
-router.get("/weigth/:id", getWeigthById);
+router.get("/weigth/:id", validateToken, autorizeRoles("gestor, pasante, instructor"), getWeigthById);
 
 /**
  * @swagger
@@ -66,7 +66,7 @@ router.get("/weigth/:id", getWeigthById);
  *         description: Registro de peso creado correctamente
  */
 // router.post("/weigth", validateToken, createWeigth);
-router.post("/weigth", createWeigth);
+router.post("/weigth", validateToken, autorizeRoles("gestor, pasante"), createWeigth);
 /**
  * @swagger
  * /api/weigth/weigth/{id}:
@@ -88,7 +88,7 @@ router.post("/weigth", createWeigth);
 *         description: Registro de peso no encontrado
  */
 // router.put("/weigth/:id", validateToken, updateWeigth);
-router.put("/weigth/:id", updateWeigth);
+router.put("/weigth/:id", validateToken, autorizeRoles("gestor, pasante"), updateWeigth);
 /**
 * @swagger
 * /api/weigth/weigth/{id}:
@@ -110,6 +110,6 @@ router.put("/weigth/:id", updateWeigth);
 *         description: Registro de peso no encontrado
  */
 // router.delete("/weigth/:id", validateToken, deleteWeigth);
-router.delete("/weigth/:id", deleteWeigth);
+router.delete("/weigth/:id", validateToken, autorizeRoles("gestor, pasante"), deleteWeigth);
 
 module.exports = router;

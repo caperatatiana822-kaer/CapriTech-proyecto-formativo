@@ -1,22 +1,68 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { CirclePlus } from "lucide-react"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Toaster, toast } from "@/components/ui/toast";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 function FormCreacionResponsibles() {
-  const router = useRouter()
-
   const [nombre, setNombre] = useState("")
   const [tipoResponsable, setTipoResponsable] = useState("")
   const [documento, setDocumento] = useState("")
-  const [actividad, setActividad] = useState("")
   const [frecuencia, setFrecuencia] = useState("")
-  const [diaSemana, setDiaSemana] = useState("")
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState("")
 
+  const [open, setOpen] = useState(false)
+  const actividades = [
+    { value: "ordeño", label: "Ordeño" },
+    { value: "pesaje", label: "Pesaje" },
+    { value: "montas", label: "Montas" },
+    { value: "famacha", label: "Prueba de famacha" },
+    { value: "mastitis", label: "Prueba de mastitis" },
+    { value: "nacimientos", label: "Nacimientos" },
+    { value: "alimentacion", label: "Alimentacion" },
+    { value: "pastoreo", label: "Pastoreo" },
+    { value: "vacunacion", label: "Vacunacion" },
+    { value: "actividades_unidad", label: "Actividades de la unidad" },
+    { value: "administracion", label: "Administracion general" },
+  ]
+  const [actividadesSeleccionadas, setActividadesSeleccionadas] = useState<string[]>([])
+  const diasSemana = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo'];
+  const [diasSeleccionados, setDiasSeleccionados] = useState<string[]>([])
+
+  function limpiarFormulario() {
+    setNombre("")
+    setTipoResponsable("")
+    setDocumento("")
+    setFrecuencia("")
+    setActividadesSeleccionadas([])
+    setDiasSeleccionados([])
+    setError("")
+  }
+
   async function handleSubmit(evento: React.FormEvent) {
     evento.preventDefault()
+    
+    // Validación manual por si acaso, ya que quitamos los textos visuales
+    if (actividadesSeleccionadas.length === 0) {
+      setError("Por favor, selecciona al menos una actividad.")
+      return
+    }
+    if (diasSeleccionados.length === 0) {
+      setError("Por favor, selecciona al menos un día.")
+      return
+    }
+
     setEnviando(true)
     setError("")
 
@@ -24,9 +70,10 @@ function FormCreacionResponsibles() {
       nombre: nombre,
       tipoResponsable: tipoResponsable,
       documento: parseInt(documento),
-      actividad: actividad,
+      actividad: actividadesSeleccionadas,
       frecuencia: frecuencia,
-      diaSemana: diaSemana,
+      diaSemana: diasSeleccionados,
+      active: true // 👈 FORZAMOS EL ESTADO ACTIVO
     }
 
     try {
@@ -35,7 +82,7 @@ function FormCreacionResponsibles() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(nuevoResponsable),
+        body: JSON.stringify(nuevoResponsable)
       })
 
       const datos = await respuesta.json()
@@ -43,66 +90,76 @@ function FormCreacionResponsibles() {
 
       if (!respuesta.ok) {
         const mensajeError = datos.message || "Error al registrar el responsable"
-        const erroresDetalle = datos.errors ? datos.errors.map((e: any) => e.mensaje).join(", ") : ""
+        const erroresDetalle = datos.error
+          ? datos.error.map((e: any) => typeof e === "string" ? e : e.mensaje).join(", ")
+          : ""
         throw new Error(erroresDetalle || mensajeError)
       }
 
-      alert("Responsable registrado correctamente")
-      router.push("/dashboard/responsible/table")
-
+      limpiarFormulario()
+      setOpen(false)
+      window.dispatchEvent(new Event("responsible:created"))
+      toast.add({
+        title: "Éxito",
+        description: "El responsable se registró correctamente",
+        type: "success",
+      });
+      return;
     } catch (error: any) {
       console.error("Error al registrar el responsable:", error)
       setError(error.message || "No se pudo registrar el responsable")
+      toast.add({
+        title: "Corregir",
+        description: "No se pudo registrar el responsable. Intenta de nuevo.",
+        type: "error",
+      });
+      return;
     } finally {
       setEnviando(false)
     }
   }
 
   return (
-    <div className="py-10 px-6">
-      <div className="max-w-4xl mx-auto mb-4 flex justify-end">
-        <button 
-          type="submit" 
-          disabled={enviando}
-          onClick={handleSubmit}
-          className="bg-green-700 hover:bg-green-800 text-white font-semibold px-6 py-2 rounded-lg shadow-md transition disabled:opacity-50"
-        >
-          {enviando ? "Registrando..." : "Registrar Responsable"}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition flex items-center gap-2">
+          <CirclePlus className="w-5 h-5" />
+          Agregar responsable
         </button>
-      </div>
+      </DialogTrigger>
 
-      <div className="max-w-4xl mx-auto bg-white shadow-lg rounded-2xl overflow-hidden">
-        <div className="bg-green-700 text-white p-6">
-          <h1 className="text-2xl font-bold">Formulario de Responsables</h1>
-          <p className="text-green-100 mt-1">Ingresa la informacion del responsable</p>
-        </div>
+      <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="text-2xl font-bold text-[#000000]">
+          Crear Responsable
+        </DialogHeader>
 
         {error && (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 mx-6 mt-4">
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 mt-2">
             <p className="text-red-700 text-sm">{error}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-4">
+          {/* Fila 1: Nombre y Tipo */}
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Nombre *</label>
-            <input 
-              type="text" 
-              required 
-              value={nombre} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Nombre *</label>
+            <input
+              type="text"
+              required
+              value={nombre}
               onChange={(e) => setNombre(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200"
               placeholder="Nombre completo"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo *</label>
-            <select 
-              required 
-              value={tipoResponsable} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Tipo *</label>
+            <select
+              required
+              value={tipoResponsable}
               onChange={(e) => setTipoResponsable(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200"
             >
               <option value="">Selecciona un tipo</option>
               <option value="aprendiz">Aprendiz</option>
@@ -114,48 +171,26 @@ function FormCreacionResponsibles() {
             </select>
           </div>
 
+          {/* Fila 2: Documento y Frecuencia (Los juntamos para que no queden descolgados) */}
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Documento *</label>
-            <input 
-              type="number" 
-              required 
-              value={documento} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Documento *</label>
+            <input
+              type="number"
+              required
+              value={documento}
               onChange={(e) => setDocumento(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200"
               placeholder="Número de documento"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Actividad a Cargo *</label>
-            <select 
-              required 
-              value={actividad} 
-              onChange={(e) => setActividad(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
-            >
-              <option value="">Selecciona una actividad</option>
-              <option value="ordeño">Ordeño</option>
-              <option value="pesaje">Pesaje</option>
-              <option value="montas">Montas</option>
-              <option value="famacha">Prueba de famacha</option>
-              <option value="mastitis">Prueba de mastitis</option>
-              <option value="nacimientos">Nacimientos</option>
-              <option value="alimentacion">Alimentacion</option>
-              <option value="pastoreo">Pastoreo</option>
-              <option value="vacunacion">Vacunacion</option>
-              <option value="actividades_unidad">Actividades de la unidad</option>
-              <option value="administracion">Administracion general</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Frecuencia *</label>
-            <select 
-              required 
-              value={frecuencia} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Frecuencia *</label>
+            <select
+              required
+              value={frecuencia}
               onChange={(e) => setFrecuencia(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200"
             >
               <option value="">Selecciona una frecuencia</option>
               <option value="Diaria">Diaria</option>
@@ -165,28 +200,74 @@ function FormCreacionResponsibles() {
             </select>
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Dia de la Semana *</label>
-            <select 
-              required 
-              value={diaSemana} 
-              onChange={(e) => setDiaSemana(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+          {/* Fila 3: Actividades (Ocupa todo el ancho) */}
+          <div className="md:col-span-2 space-y-3 mt-2">
+            <label className="block text-sm font-semibold text-[#000000] mb-1">Actividades a Cargo *</label>
+            <ToggleGroup
+              type="multiple"
+              value={actividadesSeleccionadas}
+              onValueChange={setActividadesSeleccionadas}
+              className="flex flex-wrap gap-2"
             >
-              <option value="">Selecciona un dia</option>
-              <option value="Lunes">Lunes</option>
-              <option value="Martes">Martes</option>
-              <option value="Miercoles">Miercoles</option>
-              <option value="Jueves">Jueves</option>
-              <option value="Viernes">Viernes</option>
-              <option value="Sabado">Sabado</option>
-              <option value="Domingo">Domingo</option>
-            </select>
+              {actividades.map((actividad) => (
+                <ToggleGroupItem
+                  key={actividad.value}
+                  value={actividad.value}
+                  aria-label={actividad.label}
+                  className="rounded-lg border border-[#d7ccc8] px-4 py-2 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                >
+                  {actividad.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
+
+          {/* Fila 4: Días (Ocupa todo el ancho) */}
+          <div className="md:col-span-2 space-y-3 mt-2">
+            <label className="block text-sm font-semibold text-[#000000] mb-1">Selecciona los días *</label>
+            <ToggleGroup  
+              type="multiple"
+              value={diasSeleccionados}
+              onValueChange={setDiasSeleccionados}
+              className="flex flex-wrap gap-2"
+            >
+              {diasSemana.map((dia) => (
+                <ToggleGroupItem
+                  key={dia}
+                  value={dia}
+                  aria-label={dia}
+                  className="rounded-lg border border-[#d7ccc8] px-4 py-2 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                >
+                  {dia}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+          
+          <DialogDescription className="text-gray-500 md:col-span-2 mt-2">
+            Ingresa la informacion del responsable.
+          </DialogDescription>
+
+          <DialogFooter className="md:col-span-2 flex justify-end mt-2 !border-t-0 !bg-transparent">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="bg-gray-100 border border-gray-300 text-gray-700 font-semibold px-6 py-3 rounded-lg shadow-sm hover:bg-gray-200 hover:border-gray-400 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={enviando}
+              className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition disabled:opacity-50"
+            >
+              {enviando ? "Registrando..." : "Guardar"}
+            </button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
-  );
+      </DialogContent>
+    </Dialog>
+  )
 }
 
-export default FormCreacionResponsibles;
+export default FormCreacionResponsibles

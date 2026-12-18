@@ -5,7 +5,7 @@ const {getAllMortality,
     createMortality,
     updateMortality,
     deleteMortality} = require("../controllers/mortalityController.js");
-    // const { validateToken } = require('../middlewares/handlerToken.js');
+    const { validateToken, autorizeRoles } = require('../middlewares/handlerToken.js');
 
 /**
  * @swagger
@@ -26,7 +26,7 @@ const {getAllMortality,
  *       200:
  *         description: Lista de registros de mortalidad obtenida correctamente
  */
-router.get("/mortalityAll", getAllMortality)
+router.get("/mortalityAll",validateToken, autorizeRoles("gestor, pasante,instructor "), getAllMortality)
 /**
  * @swagger
  * /api/mortality/mortality/{id}:
@@ -47,7 +47,7 @@ router.get("/mortalityAll", getAllMortality)
  *       404:
  *         description: Registro de mortalidad no encontrado
  */
-router.get("/mortality/:id", getMortalityById)
+router.get("/mortality/:id",validateToken, autorizeRoles("gestor, pasante,instructor "), getMortalityById)
 /**
  * @swagger
  * /api/mortality/mortality:
@@ -59,7 +59,7 @@ router.get("/mortality/:id", getMortalityById)
  *       201:
  *         description: Registro de mortalidad creado correctamente
  */
-router.post("/mortality", createMortality)
+router.post("/mortality", validateToken, autorizeRoles("gestor, pasante"),createMortality)
 /**
  * @swagger
  * /api/mortality/mortality/{id}:
@@ -80,7 +80,7 @@ router.post("/mortality", createMortality)
 *       404:
 *         description: Registro de mortalidad no encontrado
  */
-router.put("/mortality/:id",  updateMortality)
+router.put("/mortality/:id",validateToken, autorizeRoles("gestor, pasante "),  updateMortality)
 /**
 * @swagger
 * /api/mortality/mortality/{id}:
@@ -101,6 +101,6 @@ router.put("/mortality/:id",  updateMortality)
 *       404:
 *         description: Registro de mortalidad no encontrado
  */
-router.delete("/mortality/:id",  deleteMortality)
+router.delete("/mortality/:id", validateToken, autorizeRoles("gestor, pasante"), deleteMortality)
 
 module.exports = router;

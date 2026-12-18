@@ -1,18 +1,31 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { CirclePlus } from "lucide-react"
+import { Toaster, toast } from "@/components/ui/toast";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 function FormCreacionMortality() {
-  const router = useRouter()
-
   const [animales, setAnimales] = useState<any[]>([])
   const [chapeta, setChapeta] = useState("")
   const [fecha, setFecha] = useState("")
   const [diagnostico, setDiagnostico] = useState("")
+  
+  // Ya no necesitamos el estado 'active' ni 'setActive'
+  
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState("")
   const [cargandoAnimales, setCargandoAnimales] = useState(true)
+
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     async function cargarAnimales() {
@@ -49,6 +62,13 @@ function FormCreacionMortality() {
 
   const todosAnimales = Array.isArray(animales) ? animales : []
 
+  function limpiarFormulario() {
+    setChapeta("")
+    setFecha("")
+    setDiagnostico("")
+    setError("")
+  }
+
   async function handleSubmit(evento: React.FormEvent) {
     evento.preventDefault()
     setEnviando(true)
@@ -60,8 +80,7 @@ function FormCreacionMortality() {
       return
     }
 
-    const chapetaNumero = parseInt(chapeta)
-    const animal = todosAnimales.find(a => Number(a.chapeta) === chapetaNumero)
+    const animal = todosAnimales.find(a => String(a.chapeta) === String(chapeta))
 
     if (!animal) {
       setError("Debe seleccionar un animal valido.")
@@ -70,9 +89,10 @@ function FormCreacionMortality() {
     }
 
     const nuevaMortalidad = {
-      chapeta: chapetaNumero,
+      chapeta: parseInt(chapeta),
       fecha: fecha,
       diagnosticopresuntivo: diagnostico,
+      active: true, // 👈 FORZAMOS EL ESTADO ACTIVO
     }
 
     try {
@@ -93,50 +113,57 @@ function FormCreacionMortality() {
         throw new Error(erroresDetalle || mensajeError)
       }
 
-      alert("Mortalidad registrada correctamente")
-      router.push("/dashboard/mortality/table")
+      limpiarFormulario()
+      setOpen(false)
+      window.dispatchEvent(new Event("mortality:created"))
+      toast.add({
+        title: "Éxito",
+        description: "La mortalidad se registró correctamente",
+        type: "success",
+      });
+      return; 
 
     } catch (error: any) {
       console.error("Error al registrar la mortalidad:", error)
-      setError(error.message || "No se pudo registrar la mortalidad")
+      toast.add({
+        title: "Corregir",
+        description: "No se pudo registrar la mortalidad. Intenta de nuevo.",
+        type: "error",
+      });
+      return;
     } finally {
       setEnviando(false)
     }
   }
 
   return (
-    <div className="py-10 px-6">
-      <div className="max-w-4xl mx-auto mb-4 flex justify-end">
-        <button 
-          type="submit" 
-          disabled={enviando || cargandoAnimales}
-          onClick={handleSubmit}
-          className="bg-green-700 hover:bg-green-800 text-white font-semibold px-6 py-2 rounded-lg shadow-md transition disabled:opacity-50"
-        >
-          {enviando ? "Registrando..." : "Registrar Mortalidad"}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition flex items-center gap-2">
+          <CirclePlus className="w-5 h-5" />
+          Agregar Mortalidad
         </button>
-      </div>
+      </DialogTrigger>
 
-      <div className="max-w-4xl mx-auto bg-white shadow-lg rounded-2xl overflow-hidden">
-        <div className="bg-green-700 text-white p-6">
-          <h1 className="text-2xl font-bold">Formulario de Mortalidad</h1>
-          <p className="text-green-100 mt-1">Ingresa la informacion del registro de mortalidad</p>
-        </div>
+      <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="text-2xl font-bold text-[#000000]">
+          Crear Mortalidad
+        </DialogHeader>
 
         {error && (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 mx-6 mt-4">
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 mt-2">
             <p className="text-red-700 text-sm">{error}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Chapeta del Animal *</label>
-            <select 
-              required 
-              value={chapeta} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Chapeta del Animal *</label>
+            <select
+              required
+              value={chapeta}
               onChange={(e) => setChapeta(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200"
               disabled={cargandoAnimales}
             >
               <option value="">
@@ -156,31 +183,52 @@ function FormCreacionMortality() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Fecha *</label>
-            <input 
-              type="date" 
-              required 
-              value={fecha} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Fecha *</label>
+            <input
+              type="date"
+              required
+              value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200"
             />
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Diagnostico Presuntivo *</label>
-            <input 
-              type="text" 
-              required 
-              value={diagnostico} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Diagnostico Presuntivo *</label>
+            <input
+              type="text"
+              required
+              value={diagnostico}
               onChange={(e) => setDiagnostico(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-gray-200"
               placeholder="Ej: Neumonia, Parasitosis, etc."
             />
           </div>
+
+          <DialogDescription className="text-gray-500">
+          Ingresa la informacion del registro de mortalidad.
+        </DialogDescription>
+
+          <DialogFooter className="md:col-span-2 flex justify-end mt-2 !border-t-0 !bg-transparent">
+             <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="bg-gray-100 border border-gray-300 text-gray-700 font-semibold px-6 py-3 rounded-lg shadow-sm hover:bg-gray-200 hover:border-gray-400 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={enviando || cargandoAnimales}
+              className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition disabled:opacity-50"
+            >
+              {enviando ? "Registrando..." : "Guardar"}
+            </button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
-  );
+      </DialogContent>
+    </Dialog>
+  )
 }
 
-export default FormCreacionMortality;
+export default FormCreacionMortality

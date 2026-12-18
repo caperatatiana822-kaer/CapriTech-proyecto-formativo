@@ -1,11 +1,15 @@
+"use client"
+import ProtectedRoute from "@/components/ProtectedRoute";
+import TablaUsuario from "@/components/user/tablaUser"
 
-import FormCreacionUsuario from "@/components/user/formCreacion";
-
-function User() {
-    return ( <>
-        <FormCreacionUsuario />
-    </>
-    );
+function UsersPage() {
+  return (
+    <ProtectedRoute allowedRoles={["admin"]} redirectTo="/dashboard">
+    <div className="w-full h-full">
+      <TablaUsuario />
+    </div>
+    </ProtectedRoute>
+  )
 }
 
-export default User;
+export default UsersPage

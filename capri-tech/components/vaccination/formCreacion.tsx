@@ -1,19 +1,33 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { CirclePlus } from "lucide-react"
+
+import {
+  DialogClose,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 function FormCreacionVacunacion() {
-  const router = useRouter()
-
   const [animales, setAnimales] = useState<any[]>([])
+  const [responsables, setResponsables] = useState<any[]>([])
   const [chapeta, setChapeta] = useState("")
   const [fecha, setFecha] = useState("")
   const [vacuna, setVacuna] = useState("")
+  const [dosis, setDosis] = useState("")
   const [responsable, setResponsable] = useState("")
+  
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState("")
   const [cargandoAnimales, setCargandoAnimales] = useState(true)
+  const [cargandoResponsables, setCargandoResponsables] = useState(true)
+  
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     async function cargarAnimales() {
@@ -48,7 +62,39 @@ function FormCreacionVacunacion() {
     cargarAnimales()
   }, [])
 
+  useEffect(() => {
+    async function cargarResponsables() {
+      try {
+        const respuesta = await fetch("http://localhost:3001/api/responsible/responsibleAll")
+        const datos = await respuesta.json()
+
+        if (!respuesta.ok) {
+          throw new Error(datos.message || "Error al cargar responsables")
+        }
+
+        const listaResponsables = datos?.data?.data ?? datos?.data ?? datos
+        setResponsables(Array.isArray(listaResponsables) ? listaResponsables : [])
+      } catch (error) {
+        console.error("Error al cargar responsables:", error)
+        setError("No se pudieron cargar los responsables")
+      } finally {
+        setCargandoResponsables(false)
+      }
+    }
+
+    cargarResponsables()
+  }, [])
+
   const todosAnimales = Array.isArray(animales) ? animales : []
+
+  function limpiarFormulario() {
+    setChapeta("")
+    setFecha("")
+    setVacuna("")
+    setDosis("")
+    setResponsable("")
+    setError("")
+  }
 
   async function handleSubmit(evento: React.FormEvent) {
     evento.preventDefault()
@@ -61,8 +107,7 @@ function FormCreacionVacunacion() {
       return
     }
 
-    const chapetaNumero = parseInt(chapeta)
-    const animal = todosAnimales.find(a => Number(a.chapeta) === chapetaNumero)
+    const animal = todosAnimales.find(a => String(a.chapeta) === String(chapeta))
 
     if (!animal) {
       setError("Debe seleccionar un animal valido.")
@@ -71,10 +116,12 @@ function FormCreacionVacunacion() {
     }
 
     const nuevaVacunacion = {
-      chapeta: chapetaNumero,
+      chapeta: parseInt(chapeta),
       fecha: fecha,
       vacuna: vacuna,
+      dosis: dosis,
       responsable: responsable,
+      active: true, 
     }
 
     try {
@@ -95,8 +142,9 @@ function FormCreacionVacunacion() {
         throw new Error(erroresDetalle || mensajeError)
       }
 
-      alert("Vacunacion registrada correctamente")
-      router.push("/dashboard/vaccination/table")
+      limpiarFormulario()
+      setOpen(false)
+      window.dispatchEvent(new Event("vaccination:created"))
 
     } catch (error: any) {
       console.error("Error al registrar la vacunacion:", error)
@@ -107,38 +155,33 @@ function FormCreacionVacunacion() {
   }
 
   return (
-    <div className="py-10 px-6">
-      <div className="max-w-4xl mx-auto mb-4 flex justify-end">
-        <button 
-          type="submit" 
-          disabled={enviando || cargandoAnimales}
-          onClick={handleSubmit}
-          className="bg-green-700 hover:bg-green-800 text-white font-semibold px-6 py-2 rounded-lg shadow-md transition disabled:opacity-50"
-        >
-          {enviando ? "Registrando..." : "Registrar Vacunacion"}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button className="bg-[#aff5af] text-black font-semibold px-6 py-2 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition flex items-center gap-2">
+          <CirclePlus className="w-5 h-5" />
+          Agregar Vacunacion
         </button>
-      </div>
+      </DialogTrigger>
 
-      <div className="max-w-4xl mx-auto bg-white shadow-lg rounded-2xl overflow-hidden">
-        <div className="bg-green-700 text-white p-6">
-          <h1 className="text-2xl font-bold">Formulario de Vacunacion</h1>
-          <p className="text-green-100 mt-1">Ingresa la informacion de la vacunacion realizada</p>
-        </div>
+      <DialogContent className="sm:max-w-[425px] md:max-w-[800px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="text-2xl font-bold text-[#000000]">
+          Crear Vacunacion
+        </DialogHeader>
 
         {error && (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 mx-6 mt-4">
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 mt-2">
             <p className="text-red-700 text-sm">{error}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Chapeta del Animal *</label>
-            <select 
-              required 
-              value={chapeta} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Chapeta del Animal *</label>
+            <select
+              required
+              value={chapeta}
               onChange={(e) => setChapeta(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-[#844243]"
               disabled={cargandoAnimales}
             >
               <option value="">
@@ -158,43 +201,90 @@ function FormCreacionVacunacion() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Fecha *</label>
-            <input 
-              type="date" 
-              required 
-              value={fecha} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Fecha *</label>
+            <input
+              type="date"
+              required
+              value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-[#844243]"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Nombre de la Vacuna *</label>
-            <input 
-              type="text" 
-              required 
-              value={vacuna} 
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Nombre de la Vacuna *</label>
+            <input
+              type="text"
+              required
+              value={vacuna}
               onChange={(e) => setVacuna(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-[#844243]"
               placeholder="Ej: Fiebre Aftosa, Brucelosis, etc."
             />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Responsable *</label>
-            <input 
-              type="text" 
-              required 
-              value={responsable} 
-              onChange={(e) => setResponsable(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-green-600"
-              placeholder="Nombre del responsable"
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Dosis *</label>
+            <input
+              type="text"
+              required
+              value={dosis}
+              onChange={(e) => setDosis(e.target.value)}
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-[#844243]"
+              placeholder="Ej: 2ml"
             />
           </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#000000] mb-2">Responsable *</label>
+            <select
+              required
+              value={responsable}
+              onChange={(e) => setResponsable(e.target.value)}
+              className="w-full border border-[#d7ccc8] rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-[#844243]"
+              disabled={cargandoResponsables}
+            >
+              <option value="">
+                {cargandoResponsables ? "Cargando responsables..." : "Selecciona un responsable"}
+              </option>
+              {responsables.map((item) => (
+                <option key={item.id} value={item.nombre}>
+                  {item.nombre}
+                </option>
+              ))}
+            </select>
+            {responsables.length === 0 && !cargandoResponsables && (
+              <p className="text-sm text-yellow-600 mt-1">
+                No hay responsables registrados en el sistema.
+              </p>
+            )}
+          </div>
+
+          <DialogDescription className="text-gray-500 md:col-span-2">
+            Ingresa la informacion de la vacunacion realizada.
+          </DialogDescription>
+
+          <DialogFooter className="md:col-span-2 flex justify-end mt-2 !border-t-0 !bg-transparent">
+            <DialogClose asChild>
+              <button
+                type="button"
+                className="bg-gray-100 border border-gray-300 text-gray-700 font-semibold px-6 py-3 rounded-lg shadow-sm hover:bg-gray-200 hover:border-gray-400 transition"
+              >
+                Cancelar
+              </button>
+            </DialogClose>
+            <button
+              type="submit"
+              disabled={enviando || cargandoAnimales || cargandoResponsables}
+              className="bg-[#aff5af] text-black font-semibold px-8 py-3 rounded-lg shadow-sm hover:bg-[#ccf0bc] hover:border-[#E2EFE2] transition disabled:opacity-50"
+            >
+              {enviando ? "Registrando..." : "Registrar Vacunacion"}
+            </button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
-  );
+      </DialogContent>
+    </Dialog>
+  )
 }
 
-export default FormCreacionVacunacion;
+export default FormCreacionVacunacion

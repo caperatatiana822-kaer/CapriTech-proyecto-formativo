@@ -5,7 +5,7 @@ const {getAllResponsibles,
     createResponsible,
     updateResponsible,
     deleteResponsible} = require("../controllers/responsibleController.js"); 
-// const { validateToken } = require('../middlewares/handlerToken.js');   
+const { validateToken, autorizeRoles } = require('../middlewares/handlerToken.js');   
 
 /**
  * @swagger
@@ -26,7 +26,7 @@ const {getAllResponsibles,
  *       200:
  *         description: Lista de responsables obtenida correctamente
  */
-router.get("/responsibleAll", getAllResponsibles)
+router.get("/responsibleAll",validateToken, autorizeRoles("gestor, pasante,aprendiz "), getAllResponsibles)
 /**
  * @swagger
  * /api/responsible/responsible/{id}:
@@ -47,7 +47,7 @@ router.get("/responsibleAll", getAllResponsibles)
  *       404:
  *         description: Responsable no encontrado
  */
-router.get("/responsible/:id", getResponsibleById)
+router.get("/responsible/:id",validateToken, autorizeRoles("gestor, pasante,aprendiz "), getResponsibleById)
 /**
  * @swagger
  * /api/responsible/responsible:
@@ -59,7 +59,7 @@ router.get("/responsible/:id", getResponsibleById)
  *       201:
  *         description: Registro de responsable creado correctamente
  */
-router.post("/responsible", createResponsible)
+router.post("/responsible", validateToken, autorizeRoles("admin,instructor"),createResponsible)
 /**
  * @swagger
  * /api/responsible/responsible/{id}:
@@ -80,7 +80,7 @@ router.post("/responsible", createResponsible)
  *       404:
  *         description: Registro de responsable no encontrado
  */
-router.put("/responsible/:id",  updateResponsible)
+router.put("/responsible/:id",validateToken, autorizeRoles("admin,instructor "), updateResponsible)
 /**
  * @swagger
  * /api/responsible/responsible/{id}:
@@ -101,6 +101,6 @@ router.put("/responsible/:id",  updateResponsible)
  *       404:
  *         description: Registro de responsable no encontrado
  */
-router.delete("/responsible/:id", deleteResponsible)
+router.delete("/responsible/:id",validateToken, autorizeRoles("instructor"), deleteResponsible)
 
 module.exports = router;

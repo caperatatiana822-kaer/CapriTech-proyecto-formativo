@@ -11,6 +11,10 @@ const Feeding = db.define('Feeding', {
         type: DataTypes.DATE,
         allowNull: false
     },
+    hora: {
+        type: DataTypes.TIME,
+        allowNull: false
+    },
     responsable: {
         type: DataTypes.STRING,
         allowNull: false
@@ -22,6 +26,11 @@ const Feeding = db.define('Feeding', {
     cantidad: {
         type: DataTypes.DECIMAL(10,2),
         allowNull: false
+    },
+    active: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true
     }
 }, {
     tableName: 'feeding',

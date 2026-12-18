@@ -16,6 +16,7 @@ const getAllUsers = async (limit, offset) => {
     try {
         const totalCount = await User.count();
         const users = await User.findAll({
+            attributes: ['id', 'name', 'email', 'documentId', 'id_roll', 'verifyEmail', 'active'],
             limit: limit,
             offset: offset,
             order: [['id', 'DESC']]
@@ -44,6 +45,15 @@ const userGetById = async (id) => {
     }
 };
 
+const getEmailUser = async (email)=>{
+    try{
+        const userEmail = await User.findOne({where: {email}});
+        return userEmail;
+    } catch (error){
+        throw error;
+    }
+}
+
 const usuarioDelete = async (id) => {
     try {
         const deleteUser = await User.destroy({ where: { id: id } });
@@ -64,10 +74,31 @@ const userUpdate = async (id, data) => {
     }
 };
 
+const updateEmailUser = async (email, data) => {
+    try{
+        const updateUser = await User.update(data, {where: {email}});
+        return updateUser;
+    } catch (error){
+        throw error;
+    }
+};
+
+const getTokenUser = async (token) => {
+    try {
+        const userToken = await User.findOne({ where: { resetPasswordToken: token } });
+        return userToken;
+    } catch (error) {
+        throw error;
+    }
+};
+
 module.exports = {
     userCreate,
     getAllUsers,
     userGetById,
     usuarioDelete,
-    userUpdate
+    userUpdate,
+    getEmailUser,
+    updateEmailUser,
+    getTokenUser
 };
